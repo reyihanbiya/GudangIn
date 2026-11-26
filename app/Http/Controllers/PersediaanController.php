@@ -50,33 +50,8 @@ class PersediaanController extends Controller
         $search = $filters['search'] ?? null;
         $category = $filters['category'] ?? null;
 
-        $summary = Persediaan::query()
-            ->selectRaw('COUNT(*) AS total_items')
-            ->selectRaw(
-                'COALESCE(SUM(CASE WHEN stok > 0 AND stok <= ? THEN 1 ELSE 0 END), 0) AS low_stock_items',
-                [self::LOW_STOCK_THRESHOLD]
-            )
-            ->selectRaw('COALESCE(SUM(CASE WHEN stok <= 0 THEN 1 ELSE 0 END), 0) AS out_of_stock_items')
-            ->first();
-
-        $categories = Persediaan::query()
-            ->whereNotNull('kategori_barang')
-            ->where('kategori_barang', '<>', '')
-            ->distinct()
-            ->orderBy('kategori_barang')
-            ->pluck('kategori_barang');
-
-        $lastSalePrice = DetailPenjualan::query()
-            ->join('penjualan', 'penjualan.id_penjualan', '=', 'detail_penjualan.id_penjualan')
-            ->whereColumn('detail_penjualan.id_persediaan', 'persediaan.id_persediaan')
-            ->orderByDesc('penjualan.tanggal')
-            ->orderByDesc('detail_penjualan.id_detail')
-            ->select('detail_penjualan.harga_satuan')
-            ->limit(1);
-
         $inventory = Persediaan::query()
-            ->select(['id_persediaan', 'nama_barang', 'kategori_barang', 'satuan', 'stok'])
-            ->selectSub($lastSalePrice, 'harga_jual')
+            ->select(['id_persediaan', 'nama_barang', 'kategori_barang', 'satuan', 'stok', 'harga_jual'])
             ->when($search, function ($query, string $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('id_persediaan', 'like', "%{$search}%")
@@ -90,17 +65,21 @@ class PersediaanController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('masters.inventory-index', [
-            'summary' => $summary,
-            'categories' => $categories,
-            'maxStock' => (float) (Persediaan::query()->max('stok') ?? 0),
-            'lowStockThreshold' => self::LOW_STOCK_THRESHOLD,
+        $categories = Persediaan::query()
+            ->whereNotNull('kategori_barang')
+            ->where('kategori_barang', '<>', '')
+            ->distinct()
+            ->orderBy('kategori_barang')
+            ->pluck('kategori_barang');
+
+        return view('masters.inventory', [
             'search' => $search,
-            'selectedCategory' => $category,
+            'category' => $category,
+            'categories' => $categories,
             'rows' => $inventory,
-            'createRoute' => 'employee.persediaan.create',
-            'editRoute' => 'employee.persediaan.edit',
-            'deleteRoute' => 'employee.persediaan.destroy',
+            'totalItems' => Persediaan::query()->count(),
+            'outOfStockItems' => Persediaan::query()->where('stok', '<=', 0)->count(),
+            'unitTypes' => Persediaan::query()->distinct()->count('satuan'),
         ]);
     }
 
@@ -178,9 +157,10 @@ class PersediaanController extends Controller
                     'customOption' => true,
                     'help' => 'Stok, pembelian, dan penjualan barang ini akan selalu memakai satuan ini.',
                 ],
+                ['name' => 'harga_jual', 'label' => 'Harga jual', 'type' => 'number', 'required' => true, 'min' => 0.01, 'max' => 9999999999999.99, 'step' => '0.01'],
                 ['name' => 'stok', 'label' => 'Stok awal', 'type' => 'number', 'required' => true, 'min' => 0, 'step' => '0.001'],
             ],
-            'values' => $persediaan?->only(['nama_barang', 'kategori_barang', 'satuan', 'stok']) ?? ['satuan' => 'pcs', 'stok' => 0],
+            'values' => $persediaan?->only(['nama_barang', 'kategori_barang', 'satuan', 'harga_jual', 'stok']) ?? ['satuan' => 'pcs', 'harga_jual' => '', 'stok' => 0],
             'formAction' => $persediaan
                 ? route('employee.persediaan.update', $persediaan)
                 : route('employee.persediaan.store'),
@@ -197,6 +177,7 @@ class PersediaanController extends Controller
             'kategori_barang' => ['nullable', 'string', 'max:50'],
             'satuan' => ['required', 'string', Rule::in([...array_keys(self::INVENTORY_UNITS), self::CUSTOM_UNIT])],
             'satuan_custom' => ['nullable', 'required_if:satuan,'.self::CUSTOM_UNIT, 'string', 'max:20'],
+            'harga_jual' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999999.99'],
             'stok' => ['required', 'numeric', 'decimal:0,3', 'min:0', 'max:999999999999.999'],
         ]);
 
