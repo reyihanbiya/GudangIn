@@ -183,13 +183,21 @@ Route::middleware('auth:owner')->prefix('owner')->name('owner.')->group(function
 });
 
 // CUSTOMER
-Route::prefix('customer')
+Route::prefix('orderGudangIn')
     ->name('customer.')
     ->group(function () {
 
-        // KATALOG PRODUK
+        // BERANDA
         Route::get('/', [CustomerController::class, 'index'])
             ->name('products.index');
+
+        // JELAJAHI
+        Route::get('/jelajah', [CustomerController::class, 'explore'])
+            ->name('explore');
+
+        // DAFTAR PESANAN
+        Route::get('/pesanan', [CustomerOrderController::class, 'tracking'])
+            ->name('orders.index');
 
         // DETAIL PRODUK
         Route::get('/produk/{id_persediaan}', [CustomerController::class, 'show'])
@@ -211,21 +219,30 @@ Route::prefix('customer')
         Route::delete('/keranjang', [CartController::class, 'clear'])
             ->name('cart.clear');
 
+        // CHECKOUT
         Route::get('/checkout', [CustomerOrderController::class, 'checkout'])
             ->name('checkout');
+
         Route::post('/checkout', [CustomerOrderController::class, 'store'])
             ->middleware('throttle:10,1')
             ->name('checkout.store');
+
+        // TRACKING
         Route::get('/lacak', [CustomerOrderController::class, 'tracking'])
             ->name('tracking.index');
+
         Route::post('/lacak', [CustomerOrderController::class, 'lookup'])
             ->middleware('throttle:10,1')
             ->name('tracking.lookup');
+
+        // DETAIL PESANAN
         Route::get('/pesanan/{penjualan}', [CustomerOrderController::class, 'show'])
             ->name('orders.show');
+
         Route::post('/pesanan/{penjualan}/bukti', [CustomerOrderController::class, 'uploadProof'])
             ->middleware('throttle:5,1')
             ->name('orders.proof');
+
         Route::get('/pesanan/{penjualan}/lokasi-kurir', [CustomerOrderController::class, 'courierLocation'])
             ->middleware('throttle:20,1')
             ->name('orders.courier-location');

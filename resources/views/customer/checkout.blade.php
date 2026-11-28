@@ -99,13 +99,12 @@
             </div>
         </section>
 
-        <button class="hero-button checkout-submit" type="submit">Buat pesanan <span>→</span></button>
+        <button class="hero-button checkout-submit" type="submit">Buat pesanan &amp; lanjut pembayaran <span>→</span></button>
     </form>
 </section>
 @endsection
 
-@if ($mapsApiKey)
-    @push('scripts')
+@push('scripts')
         <script>
             (() => {
                 const form = document.getElementById('customer-checkout-form');
@@ -211,6 +210,7 @@
                 };
             })();
         </script>
+        @if ($mapsApiKey)
         <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ urlencode($mapsApiKey) }}&libraries=places&callback=initCustomerDeliveryMap"></script>
-    @endpush
-@endif
+        @endif
+@endpush

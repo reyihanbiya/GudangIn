@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Persediaan;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CartController extends Controller
@@ -97,21 +98,9 @@ class CartController extends Controller
         string $id_persediaan
     ): RedirectResponse {
         $validated = $request->validate([
-            'jumlah' => ['required', 'numeric', 'gt:0'],
+            'jumlah' => ['nullable', 'numeric', 'gt:0'],
+            'step' => ['nullable', 'in:-1,1'],
         ]);
-
-        $product = Persediaan::query()
-            ->where('id_persediaan', $id_persediaan)
-            ->firstOrFail();
-
-        $quantity = (float) $validated['jumlah'];
-
-        if ($quantity > (float) $product->stok) {
-            return back()->with(
-                'error',
-                'Jumlah melebihi stok yang tersedia.'
-            );
-        }
 
         $cart = session()->get('customer_cart', []);
 
@@ -120,6 +109,31 @@ class CartController extends Controller
                 'error',
                 'Produk tidak ditemukan di keranjang.'
             );
+        }
+
+        if (isset($validated['step'])) {
+            $quantity = max(
+                0.001,
+                round((float) $cart[$id_persediaan] + (int) $validated['step'], 3)
+            );
+        } elseif (isset($validated['jumlah'])) {
+            $quantity = (float) $validated['jumlah'];
+        } else {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Masukkan jumlah produk yang valid.',
+            ]);
+        }
+
+        $product = Persediaan::query()
+            ->where('id_persediaan', $id_persediaan)
+            ->firstOrFail();
+
+        if ($product->harga_jual === null || (float) $product->harga_jual <= 0) {
+            return back()->with('error', 'Harga produk ini belum tersedia. Hapus produk dari keranjang.');
+        }
+
+        if ($quantity > (float) $product->stok) {
+            return back()->with('error', 'Jumlah melebihi stok yang tersedia.');
         }
 
         $cart[$id_persediaan] = $quantity;
