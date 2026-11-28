@@ -22,6 +22,10 @@
         'SELESAI' => 'Selesai',
         'DIBATALKAN' => 'Dibatalkan',
     ];
+    $deliveryEvents = $sale->orderEvents
+        ->filter(fn ($event) => in_array($event->event_type, ['ORDER_CREATED', 'DELIVERY_STATUS'], true))
+        ->values();
+    $currentDeliveryRecorded = $deliveryEvents->contains('status', $sale->status_pengiriman);
     $destinationLat = $sale->latitude_pengiriman;
     $destinationLng = $sale->longitude_pengiriman;
     $hasRoute = filled($storeLatitude) && filled($storeLongitude)
@@ -30,7 +34,7 @@
 
 @section('content')
 <section class="customer-flow">
-    <a class="back-link" href="{{ route('customer.tracking.index') }}">← Lacak pesanan lain</a>
+    <a class="back-link" href="{{ route('customer.orders.index') }}">← Kembali ke pesanan</a>
     @if (session('success'))
         <div class="customer-alert success">{{ session('success') }}</div>
     @endif
@@ -44,7 +48,10 @@
     <section class="order-summary-card">
         <div class="order-summary-heading">
             <div><span class="eyebrow">KODE PESANAN</span><strong>{{ $sale->id_penjualan }}</strong></div>
-            <span class="status-pill">{{ $paymentLabels[$payment?->status ?? $sale->status_pembayaran] ?? $sale->status_pembayaran }}</span>
+            <div class="order-status-pills">
+                <span class="status-pill">{{ $paymentLabels[$payment?->status ?? $sale->status_pembayaran] ?? $sale->status_pembayaran }}</span>
+                <span class="status-pill status-delivery">{{ $deliveryLabels[$sale->status_pengiriman] ?? $sale->status_pengiriman }}</span>
+            </div>
         </div>
         <p>{{ \Illuminate\Support\Carbon::parse($sale->tanggal)->format('d M Y') }} · ID pengiriman {{ $sale->id_pengiriman }}</p>
         <div class="checkout-line"><span>Total pesanan</span><strong>Rp{{ number_format((float) $sale->detailPenjualan->sum('subtotal') + (float) $sale->biaya_pengiriman, 0, ',', '.') }}</strong></div>
@@ -54,15 +61,24 @@
     <section class="order-timeline-card">
         <h2>Status pesanan</h2>
         <ol class="order-timeline">
-            @forelse ($sale->orderEvents as $event)
-                <li>
-                    <span class="timeline-dot"></span>
-                    <div><strong>{{ $event->message }}</strong><small>{{ $event->created_at->format('d M Y H:i') }}</small></div>
+            @foreach ($deliveryEvents as $event)
+                <li class="{{ $event->status === $sale->status_pengiriman ? 'timeline-current' : 'timeline-completed' }}">
+                    <span class="timeline-dot">{{ $event->status === $sale->status_pengiriman ? '•' : '✓' }}</span>
+                    <div>
+                        <strong>{{ $event->message }}</strong>
+                        <small>{{ $event->created_at->format('d M Y · H:i') }}</small>
+                    </div>
                 </li>
-            @empty
-                <li><span class="timeline-dot"></span><div><strong>{{ $deliveryLabels[$sale->status_pengiriman] ?? $sale->status_pengiriman }}</strong><small>Status awal pesanan.</small></div></li>
-            @endforelse
-            <li class="timeline-current"><span class="timeline-dot"></span><div><strong>{{ $deliveryLabels[$sale->status_pengiriman] ?? $sale->status_pengiriman }}</strong><small>Status pengiriman saat ini.</small></div></li>
+            @endforeach
+            @if (!$currentDeliveryRecorded)
+                <li class="timeline-current">
+                    <span class="timeline-dot">•</span>
+                    <div>
+                        <strong>{{ $deliveryLabels[$sale->status_pengiriman] ?? $sale->status_pengiriman }}</strong>
+                        <small>Status pengiriman saat ini.</small>
+                    </div>
+                </li>
+            @endif
         </ol>
     </section>
 
