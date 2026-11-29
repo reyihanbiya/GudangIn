@@ -133,16 +133,16 @@ td { color: #514337; }
 .actions-heading { min-width: 180px; }
 .row-actions { display: flex; align-items: center; gap: 13px; white-space: nowrap; }
 .row-actions form { margin: 0; }
-<<<<<<< HEAD
+HEAD
 .transaction-action-button { min-height: 32px; padding: 0 10px; font-size: 11px; }
-=======
+
 .purchase-detail-actions {
     position: fixed;
     right: 24px;
     bottom: 68px;
     z-index: 20;
 }
->>>>>>> origin/main
+origin/main
 .text-button { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .text-danger { color: #a13d31; }
 .empty-cell { padding: 38px 16px; color: #82766b; text-align: center; }
