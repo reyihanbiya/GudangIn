@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeRegistrationController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MaterialOfferPdfController;
 use App\Http\Controllers\OwnerAccountController;
 use App\Http\Controllers\OwnerRegistrationController;
 use App\Http\Controllers\PembelianController;
@@ -15,6 +16,9 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReceiptOcrController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SupplierController;
+use App\Livewire\MaterialCalculatorPage;
+use App\Livewire\MaterialCoefficientSettings;
+
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CourierController;
@@ -96,6 +100,9 @@ Route::middleware('auth:employee')->prefix('employee')->name('employee.')->group
 
     // Penjualan
     Route::get('/penjualan', [PenjualanController::class, 'index'])->name('penjualan.index');
+    Route::get('/kalkulator-material', MaterialCalculatorPage::class)->name('kalkulator.index');
+    Route::get('/kalkulator-material/penawaran/{penawaran}/pdf', MaterialOfferPdfController::class)
+        ->name('kalkulator.pdf');
     Route::get('/penjualan/create', [PenjualanController::class, 'create'])->name('penjualan.create');
     Route::get('/penjualan/riwayat', [PenjualanController::class, 'history'])->name('penjualan.history');
     Route::post('/penjualan/kasir', [PenjualanController::class, 'cashierStore'])
@@ -177,6 +184,12 @@ Route::middleware('auth:owner')->prefix('owner')->name('owner.')->group(function
     // Laporan owner
     Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
     Route::get('/reports/purchases', [ReportController::class, 'purchases'])->name('reports.purchases');
+
+    Route::get('/kalkulator-material', MaterialCalculatorPage::class)->name('kalkulator.index');
+    Route::get('/kalkulator-material/penawaran/{penawaran}/pdf', MaterialOfferPdfController::class)
+        ->name('kalkulator.pdf');
+    Route::get('/material-coefficients', MaterialCoefficientSettings::class)->name('material-coefficients.index');
+
 
     // Logout owner
     Route::post('/logout', [AuthController::class, 'ownerLogout'])->name('logout');
