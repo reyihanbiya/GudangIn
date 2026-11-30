@@ -18,21 +18,42 @@
     <section class="table-panel">
         <div class="table-scroll">
             <table>
-                <thead><tr><th>Tanggal</th><th>ID</th><th>Pelanggan</th><th>Pegawai</th><th>Total</th><th class="actions-heading">Aksi</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>ID</th><th>Sumber</th><th>Status pengiriman</th><th>Pelanggan</th><th>Pegawai</th><th>Total</th><th class="actions-heading">Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($transactions as $transaction)
                         <tr>
                             <td>{{ \Illuminate\Support\Carbon::parse($transaction->tanggal)->format('d/m/Y') }}</td>
                             <td>{{ $transaction->id_penjualan }}</td>
+                            <td>
+                                <span class="status-badge">
+                                    {{ $transaction->payments->isNotEmpty() ? 'OrderGudangIn' : 'Kasir' }}
+                                </span>
+                            </td>
+                            <td>
+                                @php
+                                    $onlinePayment = $transaction->payments->first();
+                                    $deliveryLabels = [
+                                        'DIPROSES' => 'Diproses',
+                                        'DISIAPKAN' => 'Disiapkan',
+                                        'DALAM_PENGIRIMAN' => 'Dalam pengiriman',
+                                        'SIAP_DIAMBIL' => 'Siap diambil',
+                                        'SELESAI' => 'Selesai',
+                                        'DIBATALKAN' => 'Dibatalkan',
+                                    ];
+                                @endphp
+                                <span class="status-badge">
+                                    {{ $deliveryLabels[$transaction->status_pengiriman] ?? $transaction->status_pengiriman ?? '—' }}
+                                </span>
+                            </td>
                             <td>{{ $transaction->pelanggan->nama_pelanggan }}</td>
                             <td>{{ $transaction->pegawai->nama_pegawai }}</td>
-                            <td>Rp {{ number_format((float) $transaction->total, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format((float) $transaction->total + (float) $transaction->biaya_pengiriman, 0, ',', '.') }}</td>
                             <td class="row-actions">
                                 <a class="text-link" href="{{ route('employee.penjualan.show', $transaction) }}">Detail</a>
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="empty-cell" colspan="6">Belum ada transaksi penjualan.</td></tr>
+                        <tr><td class="empty-cell" colspan="8">Belum ada transaksi penjualan.</td></tr>
                     @endforelse
                 </tbody>
             </table>
