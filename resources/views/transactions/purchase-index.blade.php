@@ -12,6 +12,7 @@
         <div class="heading-actions">
             <a class="button button-secondary" href="{{ route('employee.pembelian.export', array_filter($filters, fn ($value) => $value !== null && $value !== '')) }}">Ekspor daftar (Excel)</a>
             <a class="button button-secondary" href="{{ route('employee.pembelian.ocr.create') }}">Baca nota (OCR)</a>
+            <a class="button button-secondary" href="{{ route('employee.pembelian.details') }}">Detail pembelian</a>
             <a class="button button-primary" href="{{ route('employee.pembelian.create') }}">Buat pembelian</a>
         </div>
     </section>
@@ -307,9 +308,6 @@
         </div>
     </section>
 
-    <div class="purchase-detail-actions" style="position: fixed; right: 24px; bottom: 68px; z-index: 20;">
-        <a class="button button-primary" href="{{ route('employee.pembelian.details') }}">Detail pembelian</a>
-    </div>
 @endsection
 
 @push('scripts')

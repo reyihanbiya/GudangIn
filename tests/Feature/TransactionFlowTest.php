@@ -394,6 +394,8 @@ class TransactionFlowTest extends TestCase
             ->get(route('employee.pembelian.index'))
             ->assertOk()
             ->assertSee('css/purchase.css')
+            ->assertSee('Detail pembelian')
+            ->assertDontSee('purchase-detail-actions')
             ->assertSee('purchase-action-cell')
             ->assertSee('purchase-status-pending')
             ->assertSee('purchase-status-received')
