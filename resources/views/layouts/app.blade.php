@@ -65,7 +65,7 @@
                     </a>
                     <a class="{{ request()->routeIs('employee.payments.*') ? 'active' : '' }}" href="{{ route('employee.payments.index') }}">
                         <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
-                        Pembayaran pelanggan
+                        Pesanan online
                     </a>
                     @if (mb_strtolower(trim((string) auth()->guard('employee')->user()->jabatan)) === 'kurir')
                         <a class="{{ request()->routeIs('employee.courier.*') ? 'active' : '' }}" href="{{ route('employee.courier.index') }}">
