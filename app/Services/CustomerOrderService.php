@@ -34,13 +34,7 @@ class CustomerOrderService
                 if ($data['jenis_pengiriman'] === 'pengiriman' && filled($data['alamat'] ?? null)) {
                     $customerData['alamat'] = $data['alamat'];
                 }
-                if (
-                    $data['jenis_pengiriman'] === 'pengiriman'
-                    && isset($data['latitude'], $data['longitude'])
-                ) {
-                    $customerData['latitude'] = $data['latitude'];
-                    $customerData['longitude'] = $data['longitude'];
-                }
+
                 $customer->update($customerData);
             } else {
                 $customer = Pelanggan::query()->create([
@@ -49,12 +43,6 @@ class CustomerOrderService
                     'no_hp' => $phone,
                     'alamat' => $data['jenis_pengiriman'] === 'pengiriman'
                         ? ($data['alamat'] ?? null)
-                        : null,
-                    'latitude' => $data['jenis_pengiriman'] === 'pengiriman'
-                        ? ($data['latitude'] ?? null)
-                        : null,
-                    'longitude' => $data['jenis_pengiriman'] === 'pengiriman'
-                        ? ($data['longitude'] ?? null)
                         : null,
                 ]);
             }
@@ -102,6 +90,11 @@ class CustomerOrderService
                 ? (float) config('services.customer_store.delivery_fee', 0)
                 : 0.0;
             $amount = round($total + $deliveryFee, 2);
+            if ($data['metode_pembayaran'] === 'qris' && ($amount < 1 || $amount > 10000000)) {
+                throw ValidationException::withMessages([
+                    'metode_pembayaran' => 'Total pembayaran QRIS harus antara Rp1 dan Rp10.000.000.',
+                ]);
+            }
 
             $sale = Penjualan::query()->create([
                 'id_penjualan' => CodeGeneratorService::generate(
@@ -156,9 +149,13 @@ class CustomerOrderService
             $payment = CustomerPayment::query()->create([
                 'id_penjualan' => $sale->id_penjualan,
                 'method' => $data['metode_pembayaran'],
-                'provider' => $isGateway ? 'midtrans' : null,
+                'provider' => match ($data['metode_pembayaran']) {
+                    'qris' => 'xendit',
+                    'transfer_gateway' => 'midtrans',
+                    default => null,
+                },
                 'reference_id' => (string) Str::uuid(),
-                'provider_order_id' => $isGateway
+                'provider_order_id' => $data['metode_pembayaran'] === 'transfer_gateway'
                     ? 'GI-'.Str::upper(Str::random(32))
                     : null,
                 'amount' => $amount,
@@ -192,13 +189,15 @@ class CustomerOrderService
         CustomerPayment $candidate,
         ?string $providerTransactionId = null,
         ?string $reviewerType = null,
-        ?string $reviewerId = null
+        ?string $reviewerId = null,
+        bool $startShipping = false
     ): void {
         DB::transaction(function () use (
             $candidate,
             $providerTransactionId,
             $reviewerType,
-            $reviewerId
+            $reviewerId,
+            $startShipping
         ): void {
             $payment = CustomerPayment::query()
                 ->whereKey($candidate->getKey())
@@ -209,7 +208,29 @@ class CustomerOrderService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if (
+                $startShipping
+                && ($payment->method !== 'bank_transfer' || $sale->jenis_pengiriman !== 'pengiriman')
+            ) {
+                throw ValidationException::withMessages([
+                    'order' => 'Status pengiriman otomatis hanya berlaku untuk transfer bank pesanan kirim.',
+                ]);
+            }
+
+            if (
+                $startShipping
+                && ! in_array($payment->status, ['AWAITING_VERIFICATION', 'PAID'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Pembayaran tidak lagi menunggu verifikasi.',
+                ]);
+            }
+
             if ($payment->status === 'PAID') {
+                if ($startShipping) {
+                    $this->moveOnlineSaleToInTransit($sale, (string) $reviewerType, (string) $reviewerId);
+                }
+
                 return;
             }
 
@@ -236,7 +257,34 @@ class CustomerOrderService
                 $reviewerId,
                 ['payment_id' => $payment->id]
             );
+
+            if ($startShipping) {
+                $this->moveOnlineSaleToInTransit($sale, (string) $reviewerType, (string) $reviewerId);
+            }
         });
+    }
+
+    private function moveOnlineSaleToInTransit(Penjualan $sale, string $actorType, string $actorId): void
+    {
+        if (! in_array($sale->status_pengiriman, ['DIPROSES', 'DISIAPKAN', 'DALAM_PENGIRIMAN'], true)) {
+            throw ValidationException::withMessages([
+                'order' => 'Status pesanan tidak dapat diubah menjadi dalam pengiriman.',
+            ]);
+        }
+
+        if ($sale->status_pengiriman === 'DALAM_PENGIRIMAN') {
+            return;
+        }
+
+        $sale->update(['status_pengiriman' => 'DALAM_PENGIRIMAN']);
+        $this->recordEvent(
+            $sale,
+            'DELIVERY_STATUS',
+            'DALAM_PENGIRIMAN',
+            'Pesanan sedang dalam pengiriman.',
+            $actorType,
+            $actorId
+        );
     }
 
     public function rejectManualPayment(
@@ -300,7 +348,10 @@ class CustomerOrderService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($payment->status !== 'PENDING' || $payment->provider !== 'midtrans') {
+            if (
+                $payment->status !== 'PENDING'
+                || ! in_array($payment->provider, ['midtrans', 'xendit'], true)
+            ) {
                 return;
             }
 
@@ -371,6 +422,37 @@ class CustomerOrderService
                 $this->deliveryStatusMessage($status),
                 'courier',
                 $courierId
+            );
+        });
+    }
+
+    public function confirmOrderReceived(Penjualan $candidate): void
+    {
+        DB::transaction(function () use ($candidate): void {
+            $sale = Penjualan::query()
+                ->whereKey($candidate->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $payment = $sale->payments()->first();
+
+            if (
+                $sale->jenis_pengiriman !== 'pengiriman'
+                || $sale->status_pengiriman !== 'DALAM_PENGIRIMAN'
+                || ! $payment
+                || ($payment->status !== 'PAID' && $payment->method !== 'cod')
+            ) {
+                throw ValidationException::withMessages([
+                    'order' => 'Pesanan hanya dapat dikonfirmasi setelah dikirim dan pembayaran valid.',
+                ]);
+            }
+
+            $sale->update(['status_pengiriman' => 'SELESAI']);
+            $this->recordEvent(
+                $sale,
+                'DELIVERY_STATUS',
+                'SELESAI',
+                'Pelanggan telah mengonfirmasi pesanan diterima.',
+                'customer'
             );
         });
     }

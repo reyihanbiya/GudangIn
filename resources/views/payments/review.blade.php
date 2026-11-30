@@ -7,9 +7,13 @@
     <div>
         <p class="eyebrow">Pesanan online</p>
         <h1>Verifikasi pembayaran</h1>
-        <p class="lead">Periksa bukti transfer dan konfirmasi pembayaran tunai/COD.</p>
+        <p class="lead">Pesanan OrderGudangIn muncul di sini sampai selesai. Periksa status pembayaran dan verifikasi pembayaran manual bila diperlukan.</p>
     </div>
 </section>
+
+<div class="notice notice-info page-notice" role="status">
+    {{ $activeOnlineOrdersCount }} pesanan online belum selesai.
+</div>
 
 @if (session('status'))
     <div class="notice notice-success page-notice">{{ session('status') }}</div>
@@ -29,14 +33,34 @@
                     @php
                         $ownerArea = request()->routeIs('owner.*');
                         $routePrefix = $ownerArea ? 'owner' : 'employee';
+                        $statusLabels = [
+                            'AWAITING_PAYMENT' => 'Menunggu pembayaran pelanggan',
+                            'AWAITING_VERIFICATION' => 'Menunggu verifikasi bukti',
+                            'PENDING' => 'Menunggu konfirmasi pembayaran',
+                            'PAID' => 'Lunas',
+                            'REJECTED' => 'Bukti ditolak',
+                            'FAILED' => 'Gagal',
+                            'EXPIRED' => 'Kedaluwarsa',
+                            'CANCELLED' => 'Dibatalkan',
+                        ];
+                        $methodLabels = [
+                            'bank_transfer' => 'Transfer bank manual',
+                            'transfer_gateway' => 'Transfer bank otomatis',
+                            'qris' => 'QRIS',
+                            'store_cash' => 'Bayar di toko',
+                            'cod' => 'COD',
+                        ];
                     @endphp
                     <tr>
                         <td>{{ $payment->penjualan->id_penjualan }}<br><small>{{ $payment->created_at->format('d/m/Y H:i') }}</small></td>
                         <td>{{ $payment->penjualan->nama_penerima ?: $payment->penjualan->pelanggan->nama_pelanggan }}<br><small>{{ $payment->penjualan->telepon_penerima ?: $payment->penjualan->pelanggan->no_hp }}</small></td>
-                        <td>{{ str_replace('_', ' ', ucfirst($payment->method)) }}</td>
+                        <td>{{ $methodLabels[$payment->method] ?? str_replace('_', ' ', ucfirst($payment->method)) }}</td>
                         <td>Rp{{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
-                        <td>{{ $payment->status }}</td>
+                        <td><span class="status-badge">{{ $statusLabels[$payment->status] ?? $payment->status }}</span></td>
                         <td>
+                            @if ($payment->status === 'AWAITING_PAYMENT')
+                                <span>Menunggu pelanggan membayar</span>
+                            @endif
                             @if ($payment->proof_path)
                                 <a href="{{ route($routePrefix.'.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>
                             @endif
@@ -63,7 +87,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td class="empty-cell" colspan="6">Tidak ada pembayaran yang menunggu tindakan.</td></tr>
+                    <tr><td class="empty-cell" colspan="6">Tidak ada pesanan online yang masih berjalan.</td></tr>
                 @endforelse
             </tbody>
         </table>

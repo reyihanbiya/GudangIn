@@ -6,12 +6,14 @@ use App\Models\Persediaan;
 use App\Services\CodeGeneratorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PersediaanController extends Controller
 {
+    private const LOW_STOCK_THRESHOLD = 15;
+
     private const INVENTORY_UNITS = [
         'pcs' => 'Pcs',
         'unit' => 'Unit',
@@ -49,6 +51,7 @@ class PersediaanController extends Controller
         $category = $filters['category'] ?? null;
 
         $inventory = Persediaan::query()
+            ->select(['id_persediaan', 'nama_barang', 'kategori_barang', 'satuan', 'stok', 'harga_jual'])
             ->when($search, function ($query, string $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('id_persediaan', 'like', "%{$search}%")
@@ -57,7 +60,7 @@ class PersediaanController extends Controller
                         ->orWhere('satuan', 'like', "%{$search}%");
                 });
             })
-            ->when($category, fn ($query) => $query->where('kategori_barang', $category))
+            ->when($category, fn ($query, string $category) => $query->where('kategori_barang', $category))
             ->orderBy('nama_barang')
             ->paginate(10)
             ->withQueryString();

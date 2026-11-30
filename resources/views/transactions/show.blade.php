@@ -51,6 +51,12 @@
                             <td>Rp {{ number_format((float) $lineSubtotal, 0, ',', '.') }}</td>
                         </tr>
                     @endforeach
+                    @if (($deliveryFee ?? 0) > 0)
+                        <tr>
+                            <td colspan="3">Biaya pengiriman</td>
+                            <td>Rp {{ number_format((float) $deliveryFee, 0, ',', '.') }}</td>
+                        </tr>
+                    @endif
                     <tr class="total-row">
                         <td colspan="3">Total</td>
                         <td>Rp {{ number_format((float) $total, 0, ',', '.') }}</td>

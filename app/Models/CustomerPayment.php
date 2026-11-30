@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -41,6 +42,13 @@ class CustomerPayment extends Model
     public function penjualan(): BelongsTo
     {
         return $this->belongsTo(Penjualan::class, 'id_penjualan', 'id_penjualan');
+    }
+
+    public function scopeActiveOnlineOrders(Builder $query): Builder
+    {
+        return $query->whereHas('penjualan', function (Builder $sales): void {
+            $sales->whereNotIn('status_pengiriman', ['SELESAI', 'DIBATALKAN']);
+        });
     }
 
     public function events(): HasMany

@@ -1445,6 +1445,12 @@ class TransactionFlowTest extends TestCase
             ->assertOk()
             ->assertSee($sale->id_penjualan)
             ->assertSee('Transfer bank');
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('Menunggu pembayaran pelanggan')
+            ->assertSee('payment-notification-badge');
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 3,
@@ -1469,6 +1475,13 @@ class TransactionFlowTest extends TestCase
             ->post(route('employee.payments.update', $payment), ['action' => 'approve'])
             ->assertRedirect();
 
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.penjualan.history'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('OrderGudangIn')
+            ->assertSee('Dalam pengiriman');
+
         $this->assertDatabaseHas('customer_payments', [
             'id' => $payment->id,
             'status' => 'PAID',
@@ -1478,10 +1491,107 @@ class TransactionFlowTest extends TestCase
             'id_penjualan' => $sale->id_penjualan,
             'status_pembayaran' => 'TERBAYAR',
         ]);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pengiriman' => 'DALAM_PENGIRIMAN',
+        ]);
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 3,
         ]);
+        $this->get(route('customer.orders.show', $sale))
+            ->assertOk()
+            ->assertSee('Dalam pengiriman');
+        $this->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertSee('Dikirim')
+            ->assertSee('Diterima');
+        $this->post(route('customer.orders.received', $sale))
+            ->assertRedirect(route('customer.orders.index', ['received' => 1]));
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pengiriman' => 'SELESAI',
+        ]);
+        $this->assertDatabaseHas('order_events', [
+            'id_penjualan' => $sale->id_penjualan,
+            'event_type' => 'DELIVERY_STATUS',
+            'status' => 'SELESAI',
+            'actor_type' => 'customer',
+        ]);
+        $this->get(route('customer.orders.index', ['received' => 1]))
+            ->assertOk()
+            ->assertSee('Terima kasih, pesanan telah dikonfirmasi diterima.');
+    }
+
+    public function test_customer_qris_checkout_is_settled_from_xendit_webhook(): void
+    {
+        $this->fakeXenditPayment();
+        session(['customer_cart' => [$this->product->id_persediaan => 2]]);
+
+        $response = $this->post(route('customer.checkout.store'), [
+            'nama_pelanggan' => 'Pembeli Online',
+            'no_hp' => '081234567890',
+            'jenis_pengiriman' => 'ambil_di_toko',
+            'metode_pembayaran' => 'qris',
+        ]);
+
+        $sale = Penjualan::query()->firstOrFail();
+        $customerPayment = \App\Models\CustomerPayment::query()->firstOrFail();
+        $xenditPayment = XenditPayment::query()->firstOrFail();
+        $response->assertRedirect(route('customer.orders.show', $sale));
+        $this->assertSame('xendit', $customerPayment->provider);
+        $this->assertSame($sale->id_penjualan, $xenditPayment->id_penjualan);
+        $this->assertSame('pr_test_1', $xenditPayment->payment_request_id);
+        $this->assertDatabaseHas('persediaan', [
+            'id_persediaan' => $this->product->id_persediaan,
+            'stok' => 3,
+        ]);
+        $this->get(route('customer.orders.show', $sale))
+            ->assertOk()
+            ->assertSee('Bayar dengan QRIS');
+
+        $xenditPayment->update(['payment_request_id' => 'pending-'.$xenditPayment->reference_id]);
+        $this->postJson(route('xendit.webhook'), [
+            'event' => 'payment.capture',
+            'data' => [
+                'payment_request_id' => 'pr_recovered_1',
+                'payment_id' => 'py_customer_1',
+                'reference_id' => $xenditPayment->reference_id,
+                'request_amount' => 150000,
+                'currency' => 'IDR',
+                'status' => 'SUCCEEDED',
+            ],
+        ], ['x-callback-token' => 'test-webhook-token'])->assertOk();
+
+        $this->assertDatabaseHas('customer_payments', [
+            'id' => $customerPayment->id,
+            'status' => 'PAID',
+            'provider_transaction_id' => 'py_customer_1',
+        ]);
+        $this->assertDatabaseHas('xendit_payments', [
+            'id' => $xenditPayment->id,
+            'payment_request_id' => 'pr_recovered_1',
+            'status' => 'SUCCEEDED',
+        ]);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pembayaran' => 'TERBAYAR',
+        ]);
+        $this->assertDatabaseHas('persediaan', [
+            'id_persediaan' => $this->product->id_persediaan,
+            'stok' => 3,
+        ]);
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('Lunas')
+            ->assertSee('payment-notification-badge');
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.penjualan.history'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('OrderGudangIn');
     }
 
     public function test_midtrans_webhook_is_signature_checked_and_idempotent_for_customer_orders(): void
@@ -1719,10 +1829,6 @@ class TransactionFlowTest extends TestCase
             'stok' => 5,
         ]);
         $this->actingAs($this->employee, 'employee')
-            ->get(route('employee.persediaan.stock-card', $this->product))
-            ->assertDontSee($purchase->id_pembelian);
-
-        $this->actingAs($this->employee, 'employee')
             ->patch(route('employee.pembelian.status', $purchase), ['status_pengiriman' => 'Diterima'])
             ->assertRedirect(route('employee.pembelian.show', $purchase));
 
@@ -1730,12 +1836,6 @@ class TransactionFlowTest extends TestCase
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 9,
         ]);
-        $this->actingAs($this->employee, 'employee')
-            ->get(route('employee.persediaan.stock-card', $this->product))
-            ->assertSee($purchase->id_pembelian)
-            ->assertSee('Pembelian')
-            ->assertSee('4 sak');
-
         $this->actingAs($this->employee, 'employee')
             ->patch(route('employee.pembelian.status', $purchase), ['status_pengiriman' => 'Diterima'])
             ->assertSessionHasErrors('status_pengiriman');

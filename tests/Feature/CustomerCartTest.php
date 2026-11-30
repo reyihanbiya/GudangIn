@@ -47,6 +47,8 @@ class CustomerCartTest extends TestCase
             ->assertSee('(1)')
             ->assertSee('Semen')
             ->assertSee('Checkout')
+            ->assertSee('Pilih semua')
+            ->assertSee('selected_items[]')
             ->assertSee('Kosongkan keranjang');
 
         $this->patch(route('customer.cart.update', 'BRG0001'), [
@@ -60,6 +62,33 @@ class CustomerCartTest extends TestCase
             'step' => -1,
         ])->assertRedirect();
         $this->assertEquals(2, session('customer_cart.BRG0001'));
+    }
+
+    public function test_customer_can_select_only_some_cart_items_for_checkout(): void
+    {
+        Persediaan::query()->create([
+            'id_persediaan' => 'BRG0002',
+            'id_pegawai' => 'PGW0001',
+            'nama_barang' => 'Paku',
+            'kategori_barang' => 'Material bangunan',
+            'satuan' => 'kg',
+            'stok' => 10,
+            'harga_jual' => 12000,
+        ]);
+        session(['customer_cart' => [
+            'BRG0001' => 2,
+            'BRG0002' => 1,
+        ]]);
+
+        $this->post(route('customer.cart.checkout'), [
+            'selected_items' => ['BRG0002'],
+        ])->assertRedirect(route('customer.checkout'));
+
+        $this->assertSame(['BRG0002'], session('customer_checkout_selection'));
+        $this->get(route('customer.checkout'))
+            ->assertOk()
+            ->assertSee('Paku')
+            ->assertDontSee('Semen');
     }
 
     public function test_orders_tab_opens_order_tracking(): void

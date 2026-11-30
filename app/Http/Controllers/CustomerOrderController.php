@@ -6,9 +6,12 @@ use App\Models\CustomerPayment;
 use App\Models\Pegawai;
 use App\Models\Penjualan;
 use App\Models\Persediaan;
+use App\Models\XenditPayment;
 use App\Services\CustomerOrderService;
 use App\Services\MidtransPaymentException;
 use App\Services\MidtransPaymentService;
+use App\Services\XenditPaymentException;
+use App\Services\XenditPaymentService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,10 +25,10 @@ class CustomerOrderController extends Controller
 {
     public function checkout(): View|RedirectResponse
     {
-        $cart = session()->get('customer_cart', []);
+        $cart = $this->selectedCart();
         if ($cart === []) {
             return redirect()->route('customer.cart.index')
-                ->with('error', 'Keranjang masih kosong.');
+                ->with('error', 'Pilih setidaknya satu barang dari keranjang untuk checkout.');
         }
 
         $products = Persediaan::query()
@@ -59,6 +62,7 @@ class CustomerOrderController extends Controller
             'items' => $items,
             'subtotal' => $subtotal,
             'deliveryFee' => (float) config('services.customer_store.delivery_fee', 0),
+            'xenditAvailable' => app(XenditPaymentService::class)->isAvailable(),
             'midtransAvailable' => app(MidtransPaymentService::class)->isConfigured(),
             'mapsApiKey' => config('services.google_maps.api_key'),
             'storeLatitude' => config('services.google_maps.store_latitude'),
@@ -69,7 +73,8 @@ class CustomerOrderController extends Controller
     public function store(
         Request $request,
         CustomerOrderService $orders,
-        MidtransPaymentService $midtrans
+        MidtransPaymentService $midtrans,
+        XenditPaymentService $xendit
     ): RedirectResponse {
         $data = $request->validate([
             'nama_pelanggan' => ['required', 'string', 'max:100'],
@@ -93,16 +98,22 @@ class CustomerOrderController extends Controller
             ]);
         }
 
-        if (in_array($data['metode_pembayaran'], ['qris', 'transfer_gateway'], true) && ! $midtrans->isConfigured()) {
+        if ($data['metode_pembayaran'] === 'qris' && ! $xendit->isAvailable()) {
             throw ValidationException::withMessages([
-                'metode_pembayaran' => 'Pembayaran otomatis belum aktif. Pilih transfer manual atau hubungi toko.',
+                'metode_pembayaran' => 'Pembayaran QRIS belum aktif. Pilih metode lain atau hubungi toko.',
             ]);
         }
 
-        $cart = session()->get('customer_cart', []);
+        if ($data['metode_pembayaran'] === 'transfer_gateway' && ! $midtrans->isConfigured()) {
+            throw ValidationException::withMessages([
+                'metode_pembayaran' => 'Transfer otomatis belum aktif. Pilih metode lain atau hubungi toko.',
+            ]);
+        }
+
+        $cart = $this->selectedCart();
         if ($cart === []) {
             return redirect()->route('customer.cart.index')
-                ->with('error', 'Keranjang masih kosong.');
+                ->with('error', 'Pilih setidaknya satu barang dari keranjang untuk checkout.');
         }
 
         $employee = Pegawai::query()->orderBy('id_pegawai')->first();
@@ -111,6 +122,66 @@ class CustomerOrderController extends Controller
         }
 
         [$sale, $payment] = $orders->placeOrder($data, $cart, $employee);
+
+        if ($payment->provider === 'xendit') {
+            try {
+                $sale->loadMissing('detailPenjualan');
+                $xenditPayment = XenditPayment::query()->create([
+                    'id' => $payment->reference_id,
+                    'reference_id' => $payment->reference_id,
+                    'payment_request_id' => 'pending-'.$payment->reference_id,
+                    'id_pelanggan' => $sale->id_pelanggan,
+                    'id_pegawai' => $sale->id_pegawai,
+                    'id_penjualan' => $sale->id_penjualan,
+                    'tanggal' => $sale->tanggal,
+                    'amount' => $payment->amount,
+                    'items' => $sale->detailPenjualan->map(fn ($detail): array => [
+                        'id_persediaan' => $detail->id_persediaan,
+                        'satuan' => $detail->satuan,
+                        'harga_satuan' => $detail->harga_satuan,
+                        'jumlah_barang' => $detail->jumlah_barang,
+                    ])->all(),
+                    'qr_string' => '',
+                    'status' => 'PENDING',
+                ]);
+                $payment->update([
+                    'metadata' => ['xendit_payment_id' => $xenditPayment->id],
+                ]);
+
+                $qris = $xendit->isSimulation()
+                    ? [
+                        'payment_request_id' => 'sim-'.$payment->reference_id,
+                        'qr_string' => 'SIMULASI QRIS - TIDAK ADA PEMBAYARAN '.$payment->reference_id,
+                        'expires_at' => null,
+                    ]
+                    : $xendit->createQrisPayment($payment->reference_id, (float) $payment->amount);
+
+                $xenditPayment->update([
+                    'payment_request_id' => $qris['payment_request_id'],
+                    'qr_string' => $qris['qr_string'],
+                    'expires_at' => $qris['expires_at'],
+                ]);
+            } catch (ConnectionException $exception) {
+                report($exception);
+                $this->removeCheckedOutItems($cart);
+                session()->put(
+                    'customer_order_access.'.$sale->id_penjualan,
+                    hash('sha256', $data['no_hp'])
+                );
+
+                return redirect()
+                    ->route('customer.orders.show', $sale)
+                    ->with('error', 'Konfirmasi dari Xendit belum diterima. Jangan membuat pembayaran kedua; periksa status pesanan atau hubungi toko.');
+            } catch (XenditPaymentException $exception) {
+                report($exception);
+                $xenditPayment->update(['status' => 'FAILED']);
+                $orders->failGatewayPayment($payment, 'FAILED');
+
+                return back()
+                    ->withInput($request->except(['no_hp']))
+                    ->withErrors(['payment' => $exception->getMessage()]);
+            }
+        }
 
         if ($payment->provider === 'midtrans') {
             try {
@@ -121,7 +192,7 @@ class CustomerOrderController extends Controller
                 ]);
             } catch (ConnectionException $exception) {
                 report($exception);
-                session()->forget('customer_cart');
+                $this->removeCheckedOutItems($cart);
                 session()->put(
                     'customer_order_access.'.$sale->id_penjualan,
                     hash('sha256', $data['no_hp'])
@@ -140,13 +211,60 @@ class CustomerOrderController extends Controller
             }
         }
 
-        session()->forget('customer_cart');
+        $this->removeCheckedOutItems($cart);
         session()->put(
             'customer_order_access.'.$sale->id_penjualan,
             hash('sha256', $data['no_hp'])
         );
 
         return redirect()->route('customer.orders.show', $sale);
+    }
+
+public function index(CustomerOrderService $orders): View
+{
+    $orderAccess = session('customer_order_access', []);
+
+    $sales = collect();
+
+    if (is_array($orderAccess) && ! empty($orderAccess)) {
+        $sales = Penjualan::query()
+            ->with(['pelanggan', 'payments'])
+            ->whereIn('id_penjualan', array_keys($orderAccess))
+            ->orderBy('tanggal', 'desc')
+            ->get()
+            ->filter(function ($sale) use ($orderAccess, $orders) {
+                $storedPhone = $sale->telepon_penerima
+                    ? $orders->normalizePhone($sale->telepon_penerima)
+                    : ($sale->pelanggan?->no_hp
+                        ? $orders->normalizePhone($sale->pelanggan->no_hp)
+                        : '');
+
+                return isset($orderAccess[$sale->id_penjualan])
+                    && is_string($orderAccess[$sale->id_penjualan])
+                    && $storedPhone !== ''
+                    && hash_equals(
+                        $orderAccess[$sale->id_penjualan],
+                        hash('sha256', $storedPhone)
+                    );
+            })
+            ->values();
+    }
+
+    return view('customer.orders.index', [
+        'sales' => $sales,
+    ]);
+}
+
+    public function confirmReceived(
+        string $penjualan,
+        CustomerOrderService $orders
+    ): RedirectResponse {
+        $sale = $this->authorizedOrder($penjualan, $orders);
+        $orders->confirmOrderReceived($sale);
+
+        return redirect()
+            ->route('customer.orders.index', ['received' => 1])
+            ->with('success', 'Terima kasih, pesanan telah dikonfirmasi diterima.');
     }
 
     public function tracking(): View
@@ -197,9 +315,14 @@ class CustomerOrderController extends Controller
             'orderEvents',
             'courierLocation',
         ]);
+        $customerPayment = $sale->payments->first();
+        $xenditPayment = $customerPayment?->provider === 'xendit'
+            ? XenditPayment::query()->where('reference_id', $customerPayment->reference_id)->first()
+            : null;
 
         return view('customer.orders.show', [
             'sale' => $sale,
+            'xenditPayment' => $xenditPayment,
             'mapsApiKey' => config('services.google_maps.api_key'),
             'storeLatitude' => config('services.google_maps.store_latitude'),
             'storeLongitude' => config('services.google_maps.store_longitude'),
@@ -209,6 +332,56 @@ class CustomerOrderController extends Controller
                 'holder' => config('services.customer_store.bank_holder'),
             ],
         ]);
+    }
+
+    public function qrisPaymentStatus(
+        string $penjualan,
+        CustomerOrderService $orders
+    ): JsonResponse {
+        $sale = $this->authorizedOrder($penjualan, $orders);
+        $customerPayment = $sale->payments()
+            ->where('provider', 'xendit')
+            ->latest('id')
+            ->firstOrFail();
+        $payment = XenditPayment::query()
+            ->where('reference_id', $customerPayment->reference_id)
+            ->firstOrFail();
+
+        return response()->json(['status' => $payment->status]);
+    }
+
+    public function simulateQrisPayment(
+        string $penjualan,
+        CustomerOrderService $orders
+    ): RedirectResponse {
+        abort_unless(config('services.xendit.simulation'), 404);
+
+        $sale = $this->authorizedOrder($penjualan, $orders);
+        $customerPayment = $sale->payments()
+            ->where('provider', 'xendit')
+            ->latest('id')
+            ->firstOrFail();
+        $payment = XenditPayment::query()
+            ->where('reference_id', $customerPayment->reference_id)
+            ->firstOrFail();
+
+        DB::transaction(function () use ($payment, $customerPayment, $orders): void {
+            $lockedPayment = XenditPayment::query()
+                ->whereKey($payment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless($lockedPayment->isSimulation() && $lockedPayment->status === 'PENDING', 404);
+
+            $orders->markPaid($customerPayment, $lockedPayment->payment_request_id);
+            $lockedPayment->update([
+                'status' => 'SUCCEEDED',
+                'payment_id' => $lockedPayment->payment_request_id,
+            ]);
+        });
+
+        return redirect()
+            ->route('customer.orders.show', $sale)
+            ->with('success', 'Pembayaran simulasi berhasil. Tidak ada pembayaran sungguhan.');
     }
 
     public function uploadProof(
@@ -333,5 +506,35 @@ class CustomerOrderController extends Controller
         );
 
         return $sale;
+    }
+
+    private function selectedCart(): array
+    {
+        $cart = session()->get('customer_cart', []);
+        $selectedIds = session()->get('customer_checkout_selection');
+
+        if (! is_array($cart) || $cart === [] || ! is_array($selectedIds) || $selectedIds === []) {
+            return [];
+        }
+
+        $selectedCart = array_intersect_key($cart, array_fill_keys($selectedIds, true));
+
+        return count($selectedCart) === count($selectedIds) ? $selectedCart : [];
+    }
+
+    private function removeCheckedOutItems(array $checkedOutCart): void
+    {
+        $cart = session()->get('customer_cart', []);
+        foreach (array_keys($checkedOutCart) as $inventoryId) {
+            unset($cart[$inventoryId]);
+        }
+
+        if ($cart === []) {
+            session()->forget('customer_cart');
+        } else {
+            session()->put('customer_cart', $cart);
+        }
+
+        session()->forget('customer_checkout_selection');
     }
 }

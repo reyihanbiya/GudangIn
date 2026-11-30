@@ -33,9 +33,16 @@ class XenditWebhookController extends Controller
             return response()->json(['message' => 'Missing payment request ID.'], 422);
         }
 
+        $referenceId = is_array($data) ? ($data['reference_id'] ?? null) : null;
         $payment = XenditPayment::query()
             ->where('payment_request_id', $paymentRequestId)
             ->first();
+
+        if (! $payment && is_string($referenceId) && $referenceId !== '') {
+            $payment = XenditPayment::query()
+                ->where('reference_id', $referenceId)
+                ->first();
+        }
 
         if (! $payment) {
             Log::warning('Xendit webhook references an unknown payment request.', [
@@ -47,6 +54,10 @@ class XenditWebhookController extends Controller
 
         if ($payment->isSimulation()) {
             return response()->json(['message' => 'Simulation payments are not settled by webhooks.']);
+        }
+
+        if (is_string($referenceId) && $referenceId !== '' && $referenceId !== $payment->reference_id) {
+            return response()->json(['message' => 'Payment reference does not match.'], 422);
         }
 
         if ($event === 'payment.capture') {
@@ -65,6 +76,17 @@ class XenditWebhookController extends Controller
 
                 return response()->json(['message' => 'Payment details do not match.'], 422);
             }
+        }
+
+        if ($payment->payment_request_id !== $paymentRequestId) {
+            if (
+                ! str_starts_with($payment->payment_request_id, 'pending-')
+                || $referenceId !== $payment->reference_id
+            ) {
+                return response()->json(['message' => 'Payment request ID does not match.'], 422);
+            }
+
+            $payment->update(['payment_request_id' => $paymentRequestId]);
         }
 
         if ($event === 'payment.capture') {

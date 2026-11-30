@@ -13,6 +13,11 @@ class CartController extends Controller
     public function index(): View
     {
         $cart = session()->get('customer_cart', []);
+        $storedSelection = session()->get('customer_checkout_selection');
+        $selectedIds = is_array($storedSelection)
+            ? array_values(array_intersect(array_keys($cart), $storedSelection))
+            : array_keys($cart);
+        $selectedLookup = array_fill_keys($selectedIds, true);
 
         $products = Persediaan::query()
             ->whereIn('id_persediaan', array_keys($cart))
@@ -20,7 +25,7 @@ class CartController extends Controller
             ->keyBy('id_persediaan');
 
         $items = [];
-        $total = 0;
+        $selectedTotal = 0;
 
         foreach ($cart as $id => $quantity) {
             $product = $products->get($id);
@@ -32,19 +37,52 @@ class CartController extends Controller
             $subtotal = (float) $product->harga_jual
                 * (float) $quantity;
 
-            $total += $subtotal;
+            $selected = isset($selectedLookup[$id]);
+            if ($selected) {
+                $selectedTotal += $subtotal;
+            }
 
             $items[] = [
                 'product' => $product,
                 'quantity' => (float) $quantity,
                 'subtotal' => $subtotal,
+                'selected' => $selected,
             ];
         }
 
         return view('customer.cart.index', compact(
             'items',
-            'total'
+            'selectedIds',
+            'selectedTotal'
         ));
+    }
+
+    public function selectForCheckout(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'selected_items' => ['sometimes', 'array'],
+            'selected_items.*' => ['required', 'string', 'max:10', 'distinct'],
+        ]);
+        $selectedItems = $validated['selected_items'] ?? [];
+
+        if ($selectedItems === []) {
+            session()->put('customer_checkout_selection', []);
+
+            return back()->with('error', 'Pilih setidaknya satu barang untuk checkout.');
+        }
+
+        $cart = session()->get('customer_cart', []);
+        $selectedCart = array_intersect_key($cart, array_fill_keys($selectedItems, true));
+
+        if (count($selectedCart) !== count($selectedItems)) {
+            throw ValidationException::withMessages([
+                'selected_items' => 'Sebagian barang tidak lagi tersedia di keranjang. Periksa pilihanmu.',
+            ]);
+        }
+
+        session()->put('customer_checkout_selection', array_keys($selectedCart));
+
+        return redirect()->route('customer.checkout');
     }
 
     public function store(Request $request): RedirectResponse
@@ -87,6 +125,7 @@ class CartController extends Controller
         $cart[$product->id_persediaan] = $newQuantity;
 
         session()->put('customer_cart', $cart);
+        session()->forget('customer_checkout_selection');
 
         return redirect()
             ->route('customer.cart.index')
@@ -153,6 +192,13 @@ class CartController extends Controller
         unset($cart[$id_persediaan]);
 
         session()->put('customer_cart', $cart);
+        $selection = session()->get('customer_checkout_selection');
+        if (is_array($selection)) {
+            session()->put(
+                'customer_checkout_selection',
+                array_values(array_diff($selection, [$id_persediaan]))
+            );
+        }
 
         return back()->with(
             'success',
@@ -163,6 +209,7 @@ class CartController extends Controller
     public function clear(): RedirectResponse
     {
         session()->forget('customer_cart');
+        session()->forget('customer_checkout_selection');
 
         return redirect()
             ->route('customer.cart.index')

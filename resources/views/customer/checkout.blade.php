@@ -4,7 +4,7 @@
 
 @section('content')
 <section class="customer-flow">
-    <a class="back-link" href="{{ route('customer.cart.index') }}">← Kembali ke keranjang</a>
+    <a class="back-link back-button" href="{{ route('customer.cart.index') }}">← Kembali ke keranjang</a>
     <div class="section-heading">
         <div>
             <span class="eyebrow">CHECKOUT</span>
@@ -60,11 +60,13 @@
                 <input type="radio" name="metode_pembayaran" value="bank_transfer" @checked(old('metode_pembayaran', 'bank_transfer') === 'bank_transfer') required>
                 <span>Transfer bank manual <small>Konfirmasi dengan unggah bukti pembayaran.</small></span>
             </label>
-            @if ($midtransAvailable)
+            @if ($xenditAvailable)
                 <label class="choice-row">
                     <input type="radio" name="metode_pembayaran" value="qris" @checked(old('metode_pembayaran') === 'qris')>
-                    <span>QRIS otomatis <small>Status diperbarui setelah notifikasi Midtrans tervalidasi.</small></span>
+                    <span>QRIS <small>Bayar dengan memindai kode QRIS dari Xendit.</small></span>
                 </label>
+            @endif
+            @if ($midtransAvailable)
                 <label class="choice-row">
                     <input type="radio" name="metode_pembayaran" value="transfer_gateway" @checked(old('metode_pembayaran') === 'transfer_gateway')>
                     <span>Transfer bank otomatis <small>Pilih VA bank pada halaman pembayaran Midtrans.</small></span>

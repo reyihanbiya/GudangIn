@@ -88,12 +88,11 @@ Route::middleware('auth:employee')->prefix('employee')->name('employee.')->group
 
     // Data pelanggan / pengiriman
     Route::resource('pelanggan', PelangganController::class)->except(['show']);
+// Persediaan
+Route::get('/persediaan/{persediaan}/kartu-stok', [PersediaanController::class, 'stockCard'])
+    ->name('persediaan.stock-card');
 
-    // Persediaan
-    Route::get('/persediaan/{persediaan}/kartu-stok', [PersediaanController::class, 'stockCard'])
-        ->name('persediaan.stock-card');
-
-    Route::resource('persediaan', PersediaanController::class)->except(['show']);
+Route::resource('persediaan', PersediaanController::class)->except(['show']);
 
     // Supplier
     Route::resource('supplier', SupplierController::class)->except(['show']);
@@ -216,8 +215,8 @@ Route::prefix('orderGudangIn')
             ->name('explore');
 
         // DAFTAR PESANAN
-        Route::get('/pesanan', [CustomerOrderController::class, 'tracking'])
-            ->name('orders.index');
+        Route::get('/pesanan', [CustomerOrderController::class, 'index'])
+           ->name('orders.index');
 
         // DETAIL PRODUK
         Route::get('/produk/{id_persediaan}', [CustomerController::class, 'show'])
@@ -229,6 +228,9 @@ Route::prefix('orderGudangIn')
 
         Route::post('/keranjang/tambah', [CartController::class, 'store'])
             ->name('cart.store');
+
+        Route::post('/keranjang/checkout', [CartController::class, 'selectForCheckout'])
+            ->name('cart.checkout');
 
         Route::patch('/keranjang/{id_persediaan}', [CartController::class, 'update'])
             ->name('cart.update');
@@ -258,6 +260,18 @@ Route::prefix('orderGudangIn')
         // DETAIL PESANAN
         Route::get('/pesanan/{penjualan}', [CustomerOrderController::class, 'show'])
             ->name('orders.show');
+
+        Route::post('/pesanan/{penjualan}/diterima', [CustomerOrderController::class, 'confirmReceived'])
+            ->middleware('throttle:10,1')
+            ->name('orders.received');
+
+        Route::get('/pesanan/{penjualan}/qris/status', [CustomerOrderController::class, 'qrisPaymentStatus'])
+            ->middleware('throttle:30,1')
+            ->name('orders.qris.status');
+
+        Route::post('/pesanan/{penjualan}/qris/simulate', [CustomerOrderController::class, 'simulateQrisPayment'])
+            ->middleware('throttle:5,1')
+            ->name('orders.qris.simulate');
 
         Route::post('/pesanan/{penjualan}/bukti', [CustomerOrderController::class, 'uploadProof'])
             ->middleware('throttle:5,1')

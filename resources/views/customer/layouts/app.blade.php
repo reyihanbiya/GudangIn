@@ -26,7 +26,7 @@
     <header class="customer-header {{ request()->routeIs('customer.cart.index') ? 'customer-header-cart' : '' }}">
         @if (request()->routeIs('customer.cart.index'))
             <div class="customer-cart-heading">
-                <a href="{{ route('customer.explore') }}" aria-label="Kembali ke katalog">
+                <a class="catalog-back-button" href="{{ route('customer.explore') }}" aria-label="Kembali ke katalog">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m15 18-6-6 6-6"/>
                     </svg>
@@ -42,12 +42,6 @@
             <div class="customer-header-top {{ request('mode') === 'jelajahi' || request()->filled('kategori') || request()->filled('q') ? 'customer-header-top-compact' : '' }}">
                 <a class="brand" href="{{ route('customer.products.index') }}">
                     <img class="brand-logo" src="{{ asset('images/gudangin-logo.png') }}" alt="GudangIn">
-                </a>
-                <a class="header-notification" href="{{ route('customer.tracking.index') }}" aria-label="Lacak pesanan">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-                        <path d="M10 21h4"/>
-                    </svg>
                 </a>
             </div>
 

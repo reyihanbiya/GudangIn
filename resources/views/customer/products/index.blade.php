@@ -8,14 +8,14 @@
 @php
     $isExplore = request('mode') === 'jelajahi' || $category !== '' || $search !== '';
     $categoryIcons = [
-        'semen' => '▦',
-        'pasir' => '◉',
-        'besi' => '╱',
-        'cat' => '▤',
-        'keramik' => '▧',
-        'batu' => '⬡',
-        'kayu' => '▥',
-        'pipa' => '◎',
+        'semen' => '🧱',
+        'pasir' => '🏜️',
+        'besi' => '🔩',
+        'cat' => '🎨',
+        'keramik' => '🟫',
+        'batu' => '🪨',
+        'kayu' => '🪵',
+        'pipa' => '🛠️',
     ];
     $getCategoryIcon = function ($name) use ($categoryIcons) {
         $name = mb_strtolower($name);
@@ -25,7 +25,7 @@
             }
         }
 
-        return '◆';
+        return '🧱';
     };
 @endphp
 
@@ -108,7 +108,7 @@
                 class="category-chip {{ $category === '' ? 'active' : '' }}"
                 href="{{ route('customer.products.index', array_filter(['mode' => 'jelajahi', 'q' => $search, 'sort' => $sort])) }}"
             >
-                <span class="category-icon">▦</span><span>Semua</span>
+                <span class="category-icon">🏗️</span><span>Semua</span>
             </a>
             @foreach ($categories as $item)
                 <a
