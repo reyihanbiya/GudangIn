@@ -69,6 +69,7 @@ class TransactionFlowTest extends TestCase
             $table->string('id_penjualan', 10)->primary();
             $table->string('id_pelanggan', 10);
             $table->string('id_pegawai', 10);
+            $table->boolean('dikirim')->default(true);
             $table->date('tanggal');
         });
 
@@ -184,6 +185,7 @@ class TransactionFlowTest extends TestCase
             ->assertSee('Ubah')
             ->assertSee('Hapus')
             ->assertSee('Terima')
+            ->assertSee('Diproses')
             ->assertSee('Detail pembelian')
             ->assertDontSee('>Detail<');
 
@@ -306,6 +308,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
                     'no_hp' => '08123456789',
@@ -398,6 +401,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Simulasi',
                     'alamat' => 'Jl. Simulasi No. 1',
@@ -461,6 +465,7 @@ class TransactionFlowTest extends TestCase
     {
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Tanpa Alamat',
                 ],
@@ -475,6 +480,40 @@ class TransactionFlowTest extends TestCase
         $response->assertSessionHasErrors('pelanggan_baru.alamat');
         $this->assertDatabaseCount('pelanggan', 1);
         $this->assertDatabaseCount('penjualan', 0);
+    }
+
+    public function test_cashier_can_checkout_without_shipping_address_when_not_delivering(): void
+    {
+        $this->fakeXenditPayment();
+
+        $response = $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'tidak',
+                'pelanggan_baru' => [
+                    'nama_pelanggan' => 'Pelanggan Ambil Sendiri',
+                ],
+                'tanggal' => today()->toDateString(),
+                'items' => [[
+                    'id_persediaan' => $this->product->id_persediaan,
+                    'jumlah_barang' => 1,
+                    'harga_satuan' => 75000,
+                ]],
+            ]);
+
+        $customer = Pelanggan::query()->where('nama_pelanggan', 'Pelanggan Ambil Sendiri')->firstOrFail();
+        $payment = XenditPayment::query()->firstOrFail();
+        $response->assertRedirect(route('employee.penjualan.payment.show', $payment));
+        $this->assertNull($customer->alamat);
+        $this->assertFalse($payment->dikirim);
+
+        app(\App\Services\PenjualanPaymentSettlementService::class)->capture($payment, 'py_nondelivery');
+        $sale = Penjualan::query()->firstOrFail();
+        $this->assertFalse($sale->dikirim);
+
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.pengiriman.index'))
+            ->assertOk()
+            ->assertDontSee('Pelanggan Ambil Sendiri');
     }
 
     public function test_sale_rejects_more_than_three_decimal_places(): void
@@ -523,6 +562,7 @@ class TransactionFlowTest extends TestCase
             ->assertSee('Keranjang')
             ->assertDontSee('Pilih pelanggan')
             ->assertSee('Nama pelanggan')
+            ->assertSee('Dikirim atau tidak')
             ->assertSee('Alamat pengiriman')
             ->assertSee('css/cashier.css');
     }
@@ -533,6 +573,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
                     'alamat' => 'Jl. Contoh No. 10',
@@ -565,6 +606,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
                     'alamat' => 'Jl. Contoh No. 10',
@@ -608,6 +650,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
                     'alamat' => 'Jl. Contoh No. 10',
@@ -636,6 +679,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
                     'alamat' => 'Jl. Contoh No. 10',

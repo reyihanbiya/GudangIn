@@ -47,6 +47,7 @@ class DashboardTest extends TestCase
             $table->string('id_penjualan', 10)->primary();
             $table->string('id_pelanggan', 10);
             $table->string('id_pegawai', 10);
+            $table->boolean('dikirim')->default(true);
             $table->date('tanggal');
         });
 

@@ -34,7 +34,12 @@
     font-weight: 600;
 }
 
+.cashier-address-field[hidden] {
+    display: none;
+}
+
 .cashier-new-customer-fields input,
+.cashier-new-customer-fields select,
 .cashier-new-customer-fields textarea {
     width: 100%;
     min-height: 34px;
@@ -55,6 +60,7 @@
 }
 
 .cashier-new-customer-fields input:focus,
+.cashier-new-customer-fields select:focus,
 .cashier-new-customer-fields textarea:focus {
     border-color: #a67551;
     outline: 0;

@@ -19,7 +19,15 @@ class Penjualan extends Model
         'id_pelanggan',
         'id_pegawai',
         'tanggal',
+        'dikirim',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'dikirim' => 'boolean',
+        ];
+    }
 
     public function pelanggan(): BelongsTo
     {

@@ -45,6 +45,7 @@ class PenjualanPaymentSettlementService
                 'id_pelanggan' => $payment->id_pelanggan,
                 'id_pegawai' => $payment->id_pegawai,
                 'tanggal' => $payment->tanggal,
+                'dikirim' => $payment->dikirim,
             ]);
 
             foreach ($payment->items as $item) {

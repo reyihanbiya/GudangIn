@@ -78,6 +78,13 @@
                         <input type="tel" name="pelanggan_baru[no_hp]" maxlength="20" value="{{ old('pelanggan_baru.no_hp') }}" autocomplete="tel">
                     </label>
                     <label>
+                        <span>Dikirim atau tidak</span>
+                        <select name="dikirim" id="cashier-delivery" required>
+                            <option value="ya" @selected(old('dikirim', 'ya') === 'ya')>Dikirim</option>
+                            <option value="tidak" @selected(old('dikirim') === 'tidak')>Tidak dikirim</option>
+                        </select>
+                    </label>
+                    <label class="cashier-address-field" id="cashier-address-field">
                         <span>Alamat pengiriman</span>
                         <textarea name="pelanggan_baru[alamat]" maxlength="255" rows="2" autocomplete="street-address">{{ old('pelanggan_baru.alamat') }}</textarea>
                     </label>
@@ -117,6 +124,8 @@
             const newCustomerFields = document.getElementById('cashier-new-customer-fields');
             const newCustomerName = newCustomerFields.querySelector('[name="pelanggan_baru[nama_pelanggan]"]');
             const newCustomerAddress = newCustomerFields.querySelector('[name="pelanggan_baru[alamat]"]');
+            const deliverySelect = document.getElementById('cashier-delivery');
+            const addressField = document.getElementById('cashier-address-field');
             const checkout = document.getElementById('cashier-checkout');
             const checkoutHint = document.getElementById('cashier-checkout-hint');
             const money = (amount) => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(amount || 0)}`;
@@ -124,7 +133,14 @@
             let activeCategory = 'Semua barang';
 
             newCustomerName.required = true;
-            newCustomerAddress.required = true;
+
+            function updateDeliveryFields() {
+                const isDelivery = deliverySelect.value === 'ya';
+                addressField.hidden = !isDelivery;
+                newCustomerAddress.disabled = !isDelivery;
+                newCustomerAddress.required = isDelivery;
+                updateSummary();
+            }
 
             function updateSummary() {
                 let total = 0;
@@ -135,7 +151,9 @@
                 document.getElementById('cashier-subtotal').textContent = money(total);
                 document.getElementById('cashier-total').textContent = money(total);
                 checkoutHint.textContent = `${cart.size} jenis barang dipilih · QRIS`;
-                const customerIsValid = Boolean(newCustomerName.value.trim() && newCustomerAddress.value.trim());
+                const needsAddress = deliverySelect.value === 'ya';
+                const customerIsValid = Boolean(newCustomerName.value.trim()
+                    && (!needsAddress || newCustomerAddress.value.trim()));
                 checkout.disabled = cart.size === 0 || !customerIsValid
                     || [...cart.values()].some((item) => !Number.isFinite(Number(item.price)) || Number(item.price) <= 0
                         || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0 || Number(item.quantity) > item.stock);
@@ -258,6 +276,7 @@
             });
             search.addEventListener('input', filterProducts);
             newCustomerFields.addEventListener('input', updateSummary);
+            deliverySelect.addEventListener('change', updateDeliveryFields);
             document.addEventListener('keydown', (event) => {
                 if (event.key === '/' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
                     event.preventDefault();
@@ -299,6 +318,7 @@
                     });
                 });
             @endif
+            updateDeliveryFields();
             renderCart();
         });
     </script>

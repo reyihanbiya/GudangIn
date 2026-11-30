@@ -10,6 +10,7 @@ class PengirimanController extends Controller
     public function index(): View
     {
         $deliveries = Penjualan::query()
+            ->where('dikirim', true)
             ->with('pelanggan')
             ->withCount('detailPenjualan')
             ->orderByDesc('tanggal')

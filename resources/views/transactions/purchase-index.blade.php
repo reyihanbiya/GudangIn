@@ -21,7 +21,7 @@
     <section class="table-panel">
         <div class="table-scroll">
             <table>
-                <thead><tr><th>Tanggal</th><th>ID</th><th>Supplier</th><th>Pegawai</th><th>Total</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>ID</th><th>Supplier</th><th>Pegawai</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($transactions as $transaction)
                         <tr>
@@ -30,6 +30,15 @@
                             <td>{{ $transaction->supplier->nama_supplier }}</td>
                             <td>{{ $transaction->pegawai->nama_pegawai }}</td>
                             <td>Rp {{ number_format((float) $transaction->total, 0, ',', '.') }}</td>
+                            <td>
+                                @if ($transaction->status_pengiriman === 'Diterima')
+                                    <span class="status-badge status-success">Diterima</span>
+                                @elseif ($transaction->status_pengiriman === 'Dibatalkan')
+                                    <span class="status-badge status-danger">Dibatalkan</span>
+                                @else
+                                    <span class="status-badge status-warning">Diproses</span>
+                                @endif
+                            </td>
                             <td class="row-actions">
                                 @if ($transaction->status_pengiriman === 'Diproses')
                                     <a class="text-link" href="{{ route('employee.pembelian.edit', $transaction) }}">Ubah</a>
@@ -50,7 +59,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="empty-cell" colspan="6">Belum ada transaksi pembelian.</td></tr>
+                        <tr><td class="empty-cell" colspan="7">Belum ada transaksi pembelian.</td></tr>
                     @endforelse
                 </tbody>
             </table>

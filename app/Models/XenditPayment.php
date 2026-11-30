@@ -21,6 +21,7 @@ class XenditPayment extends Model
         'id_pegawai',
         'id_penjualan',
         'tanggal',
+        'dikirim',
         'amount',
         'items',
         'qr_string',
@@ -34,6 +35,7 @@ class XenditPayment extends Model
             'amount' => 'decimal:2',
             'items' => 'array',
             'tanggal' => 'date',
+            'dikirim' => 'boolean',
             'expires_at' => 'datetime',
         ];
     }
