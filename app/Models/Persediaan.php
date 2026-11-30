@@ -24,6 +24,8 @@ class Persediaan extends Model
         'stok',
         'stok_minimum',
         'harga_jual',
+        'isi_per_satuan_jual',
+        'ukuran_minimal_jual',
     ];
 
     public function pegawai(): BelongsTo
@@ -41,9 +43,24 @@ class Persediaan extends Model
         return $this->hasMany(DetailPembelian::class, 'id_persediaan', 'id_persediaan');
     }
 
+    public function koefisienMaterial(): HasMany
+    {
+        return $this->hasMany(KoefisienMaterial::class, 'barang_id', 'id_persediaan');
+    }
+
     public function getStokDenganSatuanAttribute(): string
     {
         return QuantityFormatter::format($this->stok).' '.$this->satuan;
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'stok' => 'decimal:3',
+            'harga_jual' => 'decimal:2',
+            'isi_per_satuan_jual' => 'decimal:6',
+            'ukuran_minimal_jual' => 'decimal:6',
+        ];
     }
 
     public function getHargaJualFormatAttribute(): string
