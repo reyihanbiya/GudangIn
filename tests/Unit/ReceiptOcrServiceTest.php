@@ -9,16 +9,15 @@ use Tests\TestCase;
 
 class ReceiptOcrServiceTest extends TestCase
 {
-    public function test_missing_tesseract_binary_returns_actionable_error(): void
+    public function test_missing_gemini_api_key_returns_actionable_error(): void
     {
         config(['services.gemini.api_key' => null]);
-        config(['services.tesseract.binary' => '__gudangin_missing_tesseract_binary__']);
 
         try {
             (new ReceiptOcrService())->extract('receipt.png');
-            $this->fail('Expected the OCR service to report a missing local engine.');
+            $this->fail('Expected the OCR service to report a missing Gemini API key.');
         } catch (ReceiptOcrException $exception) {
-            $this->assertMatchesRegularExpression('/OCR|Tesseract/', $exception->getMessage());
+            $this->assertMatchesRegularExpression('/GEMINI_API_KEY|Gemini/', $exception->getMessage());
         }
     }
 
@@ -64,7 +63,7 @@ class ReceiptOcrServiceTest extends TestCase
         $this->assertStringContainsString('Semen 10 sak Rp 50.000', $text);
     }
 
-    public function test_gemini_failure_falls_back_to_tesseract(): void
+    public function test_gemini_failure_does_not_use_local_fallback(): void
     {
         $imagePath = tempnam(sys_get_temp_dir(), 'gudangin-receipt');
         file_put_contents((string) $imagePath, 'not-used');
@@ -72,7 +71,6 @@ class ReceiptOcrServiceTest extends TestCase
         config([
             'services.gemini.api_key' => 'test-key',
             'services.gemini.model' => 'gemini-3.5-flash-lite',
-            'services.tesseract.binary' => '__gudangin_missing_tesseract_binary__',
         ]);
 
         Http::fake([
@@ -81,9 +79,9 @@ class ReceiptOcrServiceTest extends TestCase
 
         try {
             (new ReceiptOcrService())->extract((string) $imagePath);
-            $this->fail('Expected Tesseract fallback to report a missing engine.');
+            $this->fail('Expected Gemini OCR to report an API failure.');
         } catch (ReceiptOcrException $exception) {
-            $this->assertStringContainsString('Tesseract', $exception->getMessage());
+            $this->assertStringContainsString('Gemini', $exception->getMessage());
         } finally {
             @unlink((string) $imagePath);
         }

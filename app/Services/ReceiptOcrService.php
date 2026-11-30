@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Symfony\Component\Process\Exception\ProcessStartFailedException;
-use Symfony\Component\Process\Exception\ProcessTimedOutException;
-use Symfony\Component\Process\Process;
 
 class ReceiptOcrService
 {
@@ -16,17 +13,11 @@ class ReceiptOcrService
     {
         $geminiKey = trim((string) config('services.gemini.api_key', ''));
 
-        if ($geminiKey !== '') {
-            try {
-                return $this->extractWithGemini($imagePath, $geminiKey);
-            } catch (ReceiptOcrException $exception) {
-                Log::warning('Gemini receipt OCR failed.', [
-                    'message' => $exception->getMessage(),
-                ]);
-            }
+        if ($geminiKey === '') {
+            throw new ReceiptOcrException('GEMINI_API_KEY belum dikonfigurasi. Tambahkan API key Gemini di file .env.');
         }
 
-        return $this->extractWithTesseract($imagePath);
+        return $this->extractWithGemini($imagePath, $geminiKey);
     }
 
     private function extractWithGemini(string $imagePath, string $apiKey): string
@@ -222,57 +213,4 @@ PROMPT;
             : rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
     }
 
-    private function extractWithTesseract(string $imagePath): string
-    {
-        $binary = (string) config('services.tesseract.binary', 'tesseract');
-        $languages = (string) config('services.tesseract.languages', 'eng+ind');
-        $timeout = (int) config('services.tesseract.timeout', 60);
-        $process = new Process([
-            $binary,
-            $imagePath,
-            'stdout',
-            '-l',
-            $languages,
-            '--psm',
-            '6',
-        ]);
-        $process->setTimeout($timeout);
-
-        try {
-            $process->run();
-        } catch (ProcessStartFailedException $exception) {
-            Log::warning('Tesseract OCR could not be started.', ['binary' => $binary]);
-
-            throw new ReceiptOcrException(
-                'Mesin OCR belum tersedia. Instal Tesseract OCR dan pastikan lokasinya ada di PATH atau TESSERACT_BINARY.',
-                previous: $exception
-            );
-        } catch (ProcessTimedOutException $exception) {
-            Log::warning('Tesseract OCR timed out.', ['timeout' => $timeout]);
-
-            throw new ReceiptOcrException(
-                'Proses OCR melewati batas waktu. Coba gambar nota dengan ukuran lebih kecil atau lebih jelas.',
-                previous: $exception
-            );
-        }
-
-        if (! $process->isSuccessful()) {
-            Log::warning('Tesseract OCR failed.', [
-                'exit_code' => $process->getExitCode(),
-                'error' => $process->getErrorOutput(),
-            ]);
-
-            throw new ReceiptOcrException(
-                'Tesseract OCR gagal membaca nota. Pastikan Tesseract dapat dijalankan dan bahasa yang dikonfigurasi sudah terpasang.'
-            );
-        }
-
-        $text = trim($process->getOutput());
-
-        if ($text === '') {
-            throw new ReceiptOcrException('Tidak ada teks yang terbaca. Coba unggah gambar nota yang lebih jelas.');
-        }
-
-        return $text;
-    }
 }

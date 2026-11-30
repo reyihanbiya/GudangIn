@@ -15,7 +15,7 @@
             <div class="notice notice-error">{{ $errors->first() }}</div>
         @endif
         <div class="notice notice-info">
-            OCR menggunakan Gemini API, dengan Tesseract sebagai cadangan bila Gemini tidak tersedia.
+            OCR menggunakan Gemini API untuk membaca foto nota pembelian.
         </div>
         <form method="POST" action="{{ route('employee.pembelian.ocr.process') }}" enctype="multipart/form-data" class="stack-form">
             @csrf

@@ -111,6 +111,15 @@ class MasterDataTest extends TestCase
         ]);
 
         $this->actingAs($employee, 'employee')
+            ->get(route('employee.persediaan.edit', 'BRG0001'))
+            ->assertOk()
+            ->assertSee('value="12.75"', false)
+            ->assertSee('value="20.5"', false)
+            ->assertSee('value="13500"', false)
+            ->assertDontSee('value="12.750"', false)
+            ->assertDontSee('value="13500.00"', false);
+
+        $this->actingAs($employee, 'employee')
             ->get(route('employee.persediaan.create'))
             ->assertOk()
             ->assertSee('data-custom-select', false)

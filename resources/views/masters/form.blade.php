@@ -71,11 +71,17 @@
                         </div>
                     @endif
                 @else
+                    @php
+                        $inputValue = (string) old($field['name'], $values[$field['name']] ?? '');
+                        if ($field['type'] === 'number' && str_contains($inputValue, '.')) {
+                            $inputValue = rtrim(rtrim($inputValue, '0'), '.');
+                        }
+                    @endphp
                     <input
                         id="{{ $field['name'] }}"
                         name="{{ $field['name'] }}"
                         type="{{ $field['type'] }}"
-                        value="{{ old($field['name'], $values[$field['name']] ?? '') }}"
+                        value="{{ $inputValue }}"
                         @isset($field['maxlength']) maxlength="{{ $field['maxlength'] }}" @endisset
                         @isset($field['min']) min="{{ $field['min'] }}" @endisset
                         @isset($field['max']) max="{{ $field['max'] }}" @endisset

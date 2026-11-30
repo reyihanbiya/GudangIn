@@ -48,8 +48,8 @@ Biarkan terminal tetap terbuka selama aplikasi digunakan. Halaman penyiapan hany
 - Checkout QRIS dalam mode simulasi lokal secara default, atau melalui Xendit jika integrasi live diaktifkan secara eksplisit.
 - Transaksi pembelian dengan stok bertambah setelah barang diterima.
 - Laporan penjualan dan pembelian dengan filter rentang tanggal untuk Owner.
-- OCR nota pembelian lokal, hasilnya dapat diperiksa sebelum transaksi disimpan.
+- OCR nota pembelian melalui Gemini API, hasilnya dapat diperiksa sebelum transaksi disimpan.
 
 ### Menyiapkan OCR nota
 
-Fitur OCR memerlukan Tesseract OCR yang terpasang secara lokal dengan data bahasa yang sesuai. Pastikan `tesseract.exe` dapat dijalankan dari terminal, atau atur `TESSERACT_BINARY` di `.env`. Bahasa dan batas waktu dapat diatur melalui `TESSERACT_LANGUAGES` dan `TESSERACT_TIMEOUT`. OCR berjalan di komputer/server ini; gambar nota tidak dikirim ke layanan pihak ketiga.
+Fitur OCR memerlukan `GEMINI_API_KEY` pada `.env`. Model dapat diatur dengan `GEMINI_MODEL`, dan batas waktu permintaan dapat diatur dengan `GEMINI_TIMEOUT`. Gambar nota dikirim ke Gemini API untuk diproses.
