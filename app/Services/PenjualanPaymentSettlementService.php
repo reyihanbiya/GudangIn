@@ -42,6 +42,7 @@ class PenjualanPaymentSettlementService
                     'penjualan',
                     Carbon::parse($payment->tanggal)->format('ym')
                 ),
+                'id_pengiriman' => CodeGeneratorService::generate('pengiriman'),
                 'id_pelanggan' => $payment->id_pelanggan,
                 'id_pegawai' => $payment->id_pegawai,
                 'tanggal' => $payment->tanggal,

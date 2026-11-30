@@ -11,6 +11,10 @@
     @if (request()->routeIs('employee.penjualan.index'))
         <link rel="stylesheet" href="{{ asset('css/cashier.css') }}">
     @endif
+    @if (request()->routeIs('employee.penjualan.index', 'employee.kalkulator.*', 'owner.kalkulator.*', 'owner.material-coefficients.*'))
+        <link rel="stylesheet" href="{{ asset('css/material-calculator.css') }}">
+        @livewireStyles
+    @endif
 </head>
 @php
     $isEmployee = auth()->guard('employee')->check();
@@ -48,10 +52,24 @@
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="cashier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.8" width="16" height="18.4" rx="2"/><path d="M7.5 6.5h9M7.5 10.5h9"/><circle cx="8" cy="14.5" r=".7"/><circle cx="12" cy="14.5" r=".7"/><circle cx="16" cy="14.5" r=".7"/><circle cx="8" cy="18" r=".7"/><circle cx="12" cy="18" r=".7"/><circle cx="16" cy="18" r=".7"/></svg></span>
                         Kasir
                     </a>
+                    <a class="{{ request()->routeIs('employee.kalkulator.*') ? 'active' : '' }}" href="{{ route('employee.kalkulator.index') }}">
+                        <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h16M4 15h10M4 20h8"/><circle cx="18" cy="17" r="3"/></svg></span>
+                        Kalkulator Material
+                    </a>
                     <a class="{{ request()->routeIs('employee.pengiriman.*', 'employee.pelanggan.*') ? 'active' : '' }}" href="{{ route('employee.pengiriman.index') }}">
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="delivery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h12v11h-12zM14.5 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M4.5 9h5M2.5 12h7"/></svg></span>
                         Pengiriman
                     </a>
+                    <a class="{{ request()->routeIs('employee.payments.*') ? 'active' : '' }}" href="{{ route('employee.payments.index') }}">
+                        <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
+                        Pembayaran pelanggan
+                    </a>
+                    @if (mb_strtolower(trim((string) auth()->guard('employee')->user()->jabatan)) === 'kurir')
+                        <a class="{{ request()->routeIs('employee.courier.*') ? 'active' : '' }}" href="{{ route('employee.courier.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">⌖</span>
+                            Halaman kurir
+                        </a>
+                    @endif
                     <a class="{{ request()->routeIs('employee.supplier.*') ? 'active' : '' }}" href="{{ route('employee.supplier.index') }}">
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="supplier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 5 4h14l2 5M3 9h18M4 9v11h16V9M2.5 20h19"/><path d="M8 20v-6h8v6M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
                         Supplier
@@ -61,9 +79,17 @@
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></span>
                         Ringkasan
                     </a>
+                    <a class="{{ request()->routeIs('owner.kalkulator.*') ? 'active' : '' }}" href="{{ route('owner.kalkulator.index') }}">
+                        <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h16M4 15h10M4 20h8"/><circle cx="18" cy="17" r="3"/></svg></span>
+                        Kalkulator Material
+                    </a>
                     <a class="{{ request()->routeIs('owner.accounts.*') ? 'active' : '' }}" href="{{ route('owner.accounts.index') }}">
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="accounts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>
                         Akun Owner
+                    </a>
+                    <a class="{{ request()->routeIs('owner.payments.*') ? 'active' : '' }}" href="{{ route('owner.payments.index') }}">
+                        <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
+                        Verifikasi pembayaran
                     </a>
                     <a class="{{ request()->routeIs('owner.reports.sales') ? 'active' : '' }}" href="{{ route('owner.reports.sales') }}">
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8v-17Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
@@ -72,6 +98,10 @@
                     <a class="{{ request()->routeIs('owner.reports.purchases') ? 'active' : '' }}" href="{{ route('owner.reports.purchases') }}">
                         <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="purchases" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l1.2 12H3.8L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span>
                         Laporan pembelian
+                    </a>
+                    <a class="{{ request()->routeIs('owner.material-coefficients.*') ? 'active' : '' }}" href="{{ route('owner.material-coefficients.index') }}">
+                        <span class="cashier-nav-icon" aria-hidden="true"><svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/><circle cx="8" cy="5" r="1"/><circle cx="15" cy="10" r="1"/></svg></span>
+                        Pengaturan material
                     </a>
                     @endif
                 </nav>
@@ -122,6 +152,9 @@
             @yield('content')
             <footer class="footer">GudangIn <span>Kelola stok, tumbuh bersama.</span></footer>
         </main>
+    @endif
+    @if (request()->routeIs('employee.penjualan.index', 'employee.kalkulator.*', 'owner.kalkulator.*', 'owner.material-coefficients.*'))
+        @livewireScripts
     @endif
     @stack('scripts')
 </body>

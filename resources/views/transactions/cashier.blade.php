@@ -11,11 +11,15 @@
             @if (session('status'))
                 <div class="notice notice-success cashier-notice">{{ session('status') }}</div>
             @endif
-            <label class="cashier-search">
-                <span aria-hidden="true">⌕</span>
-                <input id="cashier-search" type="search" placeholder="Cari nama atau kode barang..." autocomplete="off">
-                <kbd>/</kbd>
-            </label>
+            <div class="cashier-search-row">
+                <label class="cashier-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="cashier-search" type="search" placeholder="Cari nama atau kode barang..." autocomplete="off">
+                    <kbd>/</kbd>
+                </label>
+                <button class="material-button material-button-primary cashier-project-button" type="button" onclick="window.dispatchEvent(new CustomEvent('open-material-calculator'))">Hitung dari proyek</button>
+            </div>
+            <livewire:material-calculator-modal />
             <div class="cashier-categories" id="cashier-categories" aria-label="Filter kategori"></div>
             <div class="cashier-products" id="cashier-products">
                 @forelse ($products as $product)
@@ -67,7 +71,7 @@
                 <div class="cashier-new-customer-fields" id="cashier-new-customer-fields">
                     <div class="cashier-new-customer-heading">
                         <h3>Data pelanggan</h3>
-                        <p>Data akan langsung tersedia di menu Pengiriman.</p>
+                        <p>Transaksi yang dikirim akan tersedia di menu Pengiriman.</p>
                     </div>
                     <label>
                         <span>Nama pelanggan</span>
@@ -123,6 +127,7 @@
             const cartCount = document.getElementById('cashier-cart-count');
             const newCustomerFields = document.getElementById('cashier-new-customer-fields');
             const newCustomerName = newCustomerFields.querySelector('[name="pelanggan_baru[nama_pelanggan]"]');
+            const newCustomerPhone = newCustomerFields.querySelector('[name="pelanggan_baru[no_hp]"]');
             const newCustomerAddress = newCustomerFields.querySelector('[name="pelanggan_baru[alamat]"]');
             const deliverySelect = document.getElementById('cashier-delivery');
             const addressField = document.getElementById('cashier-address-field');
@@ -131,6 +136,32 @@
             const money = (amount) => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(amount || 0)}`;
             const cart = new Map();
             let activeCategory = 'Semua barang';
+
+            window.addEventListener('material-cart-add', (event) => {
+                const detail = event.detail || {};
+                (detail.items || []).forEach((item) => {
+                    const id = String(item.id || item.id_persediaan);
+                    const current = cart.get(id);
+                    if (current) {
+                        current.quantity = Math.round((Number(current.quantity) + Number(item.quantity)) * 1000) / 1000;
+                        current.stock = Number(item.stock);
+                    } else {
+                        cart.set(id, {
+                            name: item.name,
+                            unit: item.unit,
+                            price: item.price,
+                            quantity: Number(item.quantity),
+                            stock: Number(item.stock),
+                        });
+                    }
+                });
+                if (detail.customer) {
+                    newCustomerName.value = detail.customer.name || newCustomerName.value;
+                    newCustomerPhone.value = detail.customer.phone || newCustomerPhone.value;
+                    newCustomerAddress.value = detail.customer.address || newCustomerAddress.value;
+                }
+                renderCart();
+            });
 
             newCustomerName.required = true;
 
@@ -317,6 +348,23 @@
                         stock: Number(card.dataset.stock),
                     });
                 });
+            @endif
+            @if (session('material_cart'))
+                const materialCart = @json(session('material_cart'));
+                (materialCart.items || []).forEach((item) => {
+                    cart.set(String(item.id), {
+                        name: item.name,
+                        unit: item.unit,
+                        price: item.price,
+                        quantity: Number(item.quantity),
+                        stock: Number(item.stock),
+                    });
+                });
+                if (materialCart.customer) {
+                    newCustomerName.value = materialCart.customer.name || '';
+                    newCustomerPhone.value = materialCart.customer.phone || '';
+                    newCustomerAddress.value = materialCart.customer.address || '';
+                }
             @endif
             updateDeliveryFields();
             renderCart();
