@@ -97,7 +97,7 @@
         {{-- JELAJAHI --}}
         <a
             href="{{ route('customer.products.index', ['mode' => 'jelajahi']) }}#product-categories"
-            class="{{ request('mode') === 'jelajahi' || request()->query('kategori') || request()->query('q') ? 'active' : '' }}"
+            class="{{ request('mode') === 'jelajahi' || request()->query('kategori') || request()->query('q') || request()->routeIs('customer.calculator') ? 'active' : '' }}"
         >
             <svg class="nav-icon" viewBox="0 0 24 24"
                  fill="none" stroke="currentColor"

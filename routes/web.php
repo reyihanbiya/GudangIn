@@ -24,6 +24,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CourierController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\PaymentReviewController;
+use App\Livewire\CustomerMaterialCalculator;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -213,6 +214,9 @@ Route::prefix('orderGudangIn')
         // JELAJAHI
         Route::get('/jelajah', [CustomerController::class, 'explore'])
             ->name('explore');
+
+        Route::get('/kalkulator-material', CustomerMaterialCalculator::class)
+            ->name('calculator');
 
         // DAFTAR PESANAN
         Route::get('/pesanan', [CustomerOrderController::class, 'index'])

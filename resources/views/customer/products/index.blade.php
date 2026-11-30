@@ -43,6 +43,15 @@
         </div>
     </section>
 
+    <a class="catalog-calculator-card" href="{{ route('customer.calculator') }}">
+        <span class="catalog-calculator-icon" aria-hidden="true">⌁</span>
+        <span class="catalog-calculator-copy">
+            <strong>Hitung kebutuhan proyek</strong>
+            <small>Perkirakan material sebelum belanja</small>
+        </span>
+        <span class="catalog-calculator-action">Mulai hitung <b aria-hidden="true">→</b></span>
+    </a>
+
     <section class="catalog-section bestseller-section" id="bestsellers">
         <div class="section-heading">
             <div>
@@ -120,6 +129,12 @@
                 </a>
             @endforeach
         </div>
+
+        <a class="explore-calculator-link" href="{{ route('customer.calculator') }}">
+            <span class="explore-calculator-icon" aria-hidden="true">⌁</span>
+            <span>Butuh hitung kebutuhan proyek?</span>
+            <strong>Mulai hitung <b aria-hidden="true">→</b></strong>
+        </a>
 
         <div class="catalog-toolbar">
             <form method="GET" action="{{ route('customer.products.index') }}" class="explore-search">
