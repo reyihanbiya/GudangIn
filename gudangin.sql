@@ -77,6 +77,7 @@ CREATE TABLE `xendit_payments` (
   `id_pelanggan` varchar(10) NOT NULL,
   `id_pegawai` varchar(10) NOT NULL,
   `id_penjualan` varchar(10) DEFAULT NULL,
+  `dikirim` tinyint(1) NOT NULL DEFAULT 1,
   `tanggal` date NOT NULL,
   `amount` decimal(15,2) NOT NULL,
   `items` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`items`)),
@@ -160,6 +161,7 @@ CREATE TABLE `penjualan` (
   `id_penjualan` varchar(10) NOT NULL,
   `id_pelanggan` varchar(10) NOT NULL,
   `id_pegawai` varchar(10) NOT NULL,
+  `dikirim` tinyint(1) NOT NULL DEFAULT 1,
   `tanggal` date NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

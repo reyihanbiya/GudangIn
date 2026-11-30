@@ -110,7 +110,7 @@ class PenjualanController extends Controller
 
     public function cashierStore(Request $request): RedirectResponse
     {
-        $data = $this->validateTransaction($request, 'harga_satuan');
+        $data = $this->validateTransaction($request, 'harga_satuan', true);
         $employee = Auth::guard('employee')->user();
         $simulation = (bool) config('services.xendit.simulation');
 
@@ -197,6 +197,7 @@ class PenjualanController extends Controller
                     'id_pelanggan' => $customerId,
                     'id_pegawai' => $employee->id_pegawai,
                     'tanggal' => $data['tanggal'],
+                    'dikirim' => $data['dikirim'] === 'ya',
                     'amount' => $amount,
                     'items' => $items,
                     'qr_string' => $xenditPayment['qr_string'],
@@ -291,6 +292,7 @@ class PenjualanController extends Controller
                 'id_pelanggan' => $customerId,
                 'id_pegawai' => $employee->id_pegawai,
                 'tanggal' => $data['tanggal'],
+                'dikirim' => true,
             ]);
 
             $this->createSaleDetails($transaction, $data['items']);
@@ -364,6 +366,7 @@ class PenjualanController extends Controller
         ]);
     }
 
+
     private function createSaleDetails(Penjualan $transaction, array $items): void
     {
         foreach ($items as $item) {
@@ -414,13 +417,19 @@ class PenjualanController extends Controller
         }
     }
 
-    private function validateTransaction(Request $request, string $priceField): array
-    {
+    private function validateTransaction(
+        Request $request,
+        string $priceField,
+        bool $isCashier = false
+    ): array {
         $validator = Validator::make($request->all(), [
             'id_pelanggan' => ['nullable', 'string', 'exists:pelanggan,id_pelanggan'],
+            'dikirim' => $isCashier ? ['required', 'in:ya,tidak'] : ['sometimes', 'in:ya,tidak'],
             'pelanggan_baru.nama_pelanggan' => ['nullable', 'string', 'max:100'],
             'pelanggan_baru.no_hp' => ['nullable', 'string', 'max:20'],
-            'pelanggan_baru.alamat' => ['required_with:pelanggan_baru.nama_pelanggan', 'nullable', 'string', 'max:255'],
+            'pelanggan_baru.alamat' => $isCashier
+                ? ['required_if:dikirim,ya', 'nullable', 'string', 'max:255']
+                : ['required_with:pelanggan_baru.nama_pelanggan', 'nullable', 'string', 'max:255'],
             'tanggal' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.id_persediaan' => ['nullable', 'string', 'exists:persediaan,id_persediaan'],

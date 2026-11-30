@@ -21,6 +21,7 @@ class Penjualan extends Model
         'id_pelanggan',
         'id_pegawai',
         'tanggal',
+        'dikirim',
         'jenis_pengiriman',
         'status_pengiriman',
         'status_pembayaran',
@@ -33,6 +34,13 @@ class Penjualan extends Model
         'biaya_pengiriman',
         'id_kurir',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'dikirim' => 'boolean',
+        ];
+    }
 
     public function pelanggan(): BelongsTo
     {

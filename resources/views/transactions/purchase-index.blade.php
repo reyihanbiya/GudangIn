@@ -296,7 +296,11 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="empty-cell" colspan="7">Tidak ada transaksi pembelian yang cocok dengan filter.</td></tr>
+                        <tr>
+                            <td class="empty-cell" colspan="7">
+                                {{ $hasFilters ? 'Tidak ada transaksi pembelian yang cocok dengan filter.' : 'Belum ada transaksi pembelian.' }}
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>

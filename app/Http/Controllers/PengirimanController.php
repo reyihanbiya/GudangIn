@@ -16,6 +16,8 @@ class PengirimanController extends Controller
         ])['search'] ?? null;
 
         $transactions = Penjualan::query()
+            ->where('dikirim', true)
+            ->where('jenis_pengiriman', 'pengiriman')
             ->with('pelanggan')
             ->when($search, function ($query, string $search): void {
                 $query->where(function ($query) use ($search): void {
