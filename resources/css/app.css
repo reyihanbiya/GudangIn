@@ -109,7 +109,6 @@ a { color: inherit; }
 .inventory-search input:focus { border-color: #a67551; box-shadow: 0 0 0 3px #a675511f; }
 .inventory-search .button { min-height: 38px; font-size: 12px; }
 .inventory-search .text-link { font-size: 12px; white-space: nowrap; }
-.inventory-categories { min-height: 43px; display: flex; align-items: center; gap: 7px; padding: 0 15px 10px; overflow-x: auto; }
 .inventory-category { flex: 0 0 auto; padding: 5px 11px; border: 1px solid #eee4dc; border-radius: 99px; color: #66574b; background: #fff; font-size: 10px; font-weight: 650; text-decoration: none; }
 .inventory-category:hover, .inventory-category.active { border-color: #764c2d; color: #fff; background: #764c2d; }
 .inventory-table { min-width: 760px; }
@@ -169,10 +168,6 @@ td { color: #514337; }
 
 .transaction-action-button { min-height: 32px; padding: 0 10px; font-size: 11px; }
 
-
-.transaction-action-button { min-height: 32px; padding: 0 10px; font-size: 11px; }
-
-
 .action-icon { width: 32px; height: 32px; flex: 0 0 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 7px; background: transparent; cursor: pointer; text-decoration: none; transition: background .15s, transform .15s; }
 .action-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .action-icon:hover { transform: translateY(-1px); }
@@ -183,7 +178,6 @@ td { color: #514337; }
 .action-edit:hover { background: #e8f4ec; }
 .action-delete { color: #a13d31; }
 .action-delete:hover { background: #fff0ed; }
-.transaction-action-button { min-height: 32px; padding: 0 10px; font-size: 11px; }
 
 .purchase-detail-actions {
     position: fixed;
@@ -191,9 +185,6 @@ td { color: #514337; }
     bottom: 68px;
     z-index: 20;
 }
-
- 
-
 
 .text-button { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .text-danger { color: #a13d31; }
@@ -228,6 +219,9 @@ td { color: #514337; }
 .quantity-unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #82766b; font-size: 12px; font-weight: 700; pointer-events: none; }
 .remove-line { padding: 0 4px 12px; }
 .status-badge { padding: 5px 8px; border-radius: 99px; color: #764c2d; background: #efe1d6; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.status-badge.status-success { color: #1f6b3a; background: #dff3e5; }
+.status-badge.status-warning { color: #764c2d; background: #efe1d6; }
+.status-badge.status-danger { color: #9b3027; background: #f7dfdc; }
 .transaction-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
 .transaction-summary > div { display: flex; flex-direction: column; gap: 7px; padding: 16px; border: 1px solid #eee4dc; border-radius: 10px; background: white; }
 .transaction-summary span { color: #82766b; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
@@ -300,7 +294,6 @@ td { color: #514337; }
 .app-shell-body { min-width: 320px; height: 100vh; overflow: hidden; background: #f7f5f2; }
 .cashier-layout { width: 100%; height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
 .app-document-body { height: auto; min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
-.cashier-layout { width: 100%; height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden; }
 .app-document-body .cashier-layout { height: auto; min-height: 100vh; overflow: visible; }
 .cashier-sidebar { min-width: 0; display: flex; flex-direction: column; padding: 22px 14px 18px; border-right: 1px solid #eee9e4; background: #fff; }
 .app-document-body .cashier-sidebar { position: sticky; top: 0; height: 100vh; align-self: start; }
@@ -321,7 +314,6 @@ td { color: #514337; }
 .cashier-workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .app-workspace { min-height: 0; flex: 1; overflow-y: auto; background: #f7f5f2; }
 .app-document-body .cashier-workspace { min-height: 100vh; }
-.app-workspace { overflow-y: auto; background: #f7f5f2; }
 .app-document-body .app-workspace { overflow: visible; }
 .app-page-shell { width: 100%; max-width: none; min-height: calc(100vh - 82px); margin: 0; padding: 0 24px; }
 .app-workspace .page-heading { padding-top: 32px; padding-bottom: 20px; }

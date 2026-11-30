@@ -105,6 +105,7 @@ class CustomerOrderService
                 'id_pelanggan' => $customer->id_pelanggan,
                 'id_pegawai' => $employee->id_pegawai,
                 'tanggal' => today()->toDateString(),
+                'dikirim' => $data['jenis_pengiriman'] === 'pengiriman',
                 'jenis_pengiriman' => $data['jenis_pengiriman'],
                 'status_pengiriman' => $data['jenis_pengiriman'] === 'ambil_di_toko'
                     ? 'SIAP_DIAMBIL'

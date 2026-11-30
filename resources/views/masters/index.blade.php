@@ -48,9 +48,6 @@
                             @endforeach
 
                             <td class="row-actions">
-<<<<<<< HEAD
-                                <a class="text-link" href="{{ route($editRoute, $row) }}">Ubah</a>
-=======
                                 @if (isset($stockCardRoute))
                                     <a class="text-link" href="{{ route($stockCardRoute, $row) }}">Kartu stok</a>
                                 @endif
@@ -71,7 +68,6 @@
                                     </svg>
                                 </a>
 
->>>>>>> 131f97dda8c50708dd5774caad1ab0fc0694412d
                                 <form method="POST" action="{{ route($deleteRoute, $row) }}" onsubmit="return confirm('Hapus data ini?')">
                                     @csrf
                                     @method('DELETE')
