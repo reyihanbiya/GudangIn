@@ -12,6 +12,7 @@ use Illuminate\View\View;
 
 class PersediaanController extends Controller
 {
+    // biar bisa nge push
     private const LOW_STOCK_THRESHOLD = 15;
 
     private const INVENTORY_UNITS = [
