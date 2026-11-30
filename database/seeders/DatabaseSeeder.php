@@ -15,9 +15,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        $this->call(MaterialCalculatorSeeder::class);
+        $this->call([
+            BuildingSupplyInventorySeeder::class,
+            BuildingSupplyDemoSeeder::class,
+            MaterialCalculatorSeeder::class,
+        ]);
 
         User::factory()->create([
             'name' => 'Test User',
