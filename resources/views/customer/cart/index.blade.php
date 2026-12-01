@@ -10,11 +10,42 @@
     @if (session('error'))
         <div class="customer-alert error">{{ session('error') }}</div>
     @endif
+    @if ($errors->any())
+        <div class="customer-alert error">{{ $errors->first() }}</div>
+    @endif
 
     @if (count($items) > 0)
+        <form id="cart-checkout-form" action="{{ route('customer.cart.checkout') }}" method="POST">
+            @csrf
+        </form>
+
+        <div class="cart-select-all">
+            <label>
+                <input
+                    type="checkbox"
+                    id="cart-select-all"
+                    @checked(count($selectedIds) === count($items))
+                    aria-label="Pilih semua barang"
+                >
+                <span>Pilih semua</span>
+            </label>
+            <span id="cart-selected-count">{{ count($selectedIds) }} barang dipilih</span>
+        </div>
+
         <div class="cart-list">
             @foreach ($items as $item)
-                <article class="cart-item">
+                <article class="cart-item" data-cart-subtotal="{{ $item['subtotal'] }}">
+                    <label class="cart-select-item">
+                        <input
+                            type="checkbox"
+                            name="selected_items[]"
+                            value="{{ $item['product']->id_persediaan }}"
+                            form="cart-checkout-form"
+                            @checked($item['selected'])
+                            aria-label="Pilih {{ $item['product']->nama_barang }} untuk checkout"
+                        >
+                    </label>
+
                     <div class="cart-product-symbol">
                         @include('customer.partials.product-symbol', [
                             'name' => $item['product']->nama_barang,
@@ -90,13 +121,19 @@
         <section class="cart-summary" aria-label="Ringkasan belanja">
             <h3>Ringkasan Belanja</h3>
             <div class="cart-total">
-                <span>Total belanja</span>
-                <strong>Rp{{ number_format($total, 0, ',', '.') }}</strong>
+                <span>Total barang dipilih</span>
+                <strong id="cart-selected-total">Rp{{ number_format($selectedTotal, 0, ',', '.') }}</strong>
             </div>
             <p>Ongkos kirim dihitung saat checkout jika memilih pengiriman.</p>
-            <a class="hero-button" href="{{ route('customer.checkout') }}">
+            <button
+                class="hero-button"
+                id="cart-checkout-button"
+                type="submit"
+                form="cart-checkout-form"
+                @disabled(count($selectedIds) === 0)
+            >
                 Checkout <span aria-hidden="true">→</span>
-            </a>
+            </button>
         </section>
 
         <form action="{{ route('customer.cart.clear') }}" method="POST" class="cart-clear-form">
@@ -122,3 +159,39 @@
     @endif
 </section>
 @endsection
+
+    @if (count($items) > 0)
+        @push('scripts')
+            <script>
+                (() => {
+                    const items = [...document.querySelectorAll('.cart-item')];
+                    const checkboxes = items.map((item) => item.querySelector('.cart-select-item input'));
+                    const selectAll = document.getElementById('cart-select-all');
+                    const selectedCount = document.getElementById('cart-selected-count');
+                    const selectedTotal = document.getElementById('cart-selected-total');
+                    const checkoutButton = document.getElementById('cart-checkout-button');
+
+                    const updateSelectionSummary = () => {
+                        const selectedItems = items.filter((item, index) => checkboxes[index].checked);
+                        const count = selectedItems.length;
+                        const total = selectedItems.reduce(
+                            (sum, item) => sum + Number(item.dataset.cartSubtotal),
+                            0
+                        );
+
+                        selectedCount.textContent = `${count} barang dipilih`;
+                        selectedTotal.textContent = `Rp${new Intl.NumberFormat('id-ID').format(total)}`;
+                        selectAll.checked = count === items.length;
+                        selectAll.indeterminate = count > 0 && count < items.length;
+                        checkoutButton.disabled = count === 0;
+                    };
+
+                    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateSelectionSummary));
+                    selectAll.addEventListener('change', () => {
+                        checkboxes.forEach((checkbox) => checkbox.checked = selectAll.checked);
+                        updateSelectionSummary();
+                    });
+                })();
+            </script>
+        @endpush
+    @endif

@@ -84,6 +84,16 @@ class MasterDataTest extends TestCase
             $table->decimal('stok_minimum', 15, 3)->default(0);
             $table->decimal('harga_jual', 15, 2)->nullable();
         });
+        Schema::create('penjualan', function (Blueprint $table): void {
+            $table->string('id_penjualan', 10)->primary();
+            $table->date('tanggal');
+        });
+        Schema::create('detail_penjualan', function (Blueprint $table): void {
+            $table->increments('id_detail');
+            $table->string('id_penjualan', 10);
+            $table->string('id_persediaan', 10);
+            $table->decimal('harga_satuan', 15, 2);
+        });
 
         $employee = Pegawai::query()->create([
             'id_pegawai' => 'PGW0001',

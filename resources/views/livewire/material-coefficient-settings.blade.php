@@ -100,7 +100,7 @@
     </section>
 
     <section class="material-card">
-        <div class="material-alert">Konversi awal seeder adalah asumsi kasar: keramik 40 × 40 cm dihitung 0,96 m² per dus (6 biji), cat tembok 5 kg dihitung 5 liter per ember. Periksa dan sesuaikan dengan kemasan aktual toko.</div>
+        <div class="material-alert">Data barang baru beserta harga/stoknya adalah contoh demo. Harga, konversi, dan koefisien pekerjaan merupakan asumsi untuk perkiraan awal, bukan acuan desain struktur atau RAB final. Verifikasi harga toko, ukuran kemasan, serta kebutuhan aktual bersama teknisi sebelum digunakan.</div>
         @foreach ($jobs as $job)
             <h2 class="material-job-heading">{{ $job->nama }}</h2>
             <div class="material-table-wrap">

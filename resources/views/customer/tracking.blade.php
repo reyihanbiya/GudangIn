@@ -4,7 +4,7 @@
 
 @section('content')
 <section class="customer-flow">
-    <a class="back-link" href="{{ route('customer.products.index') }}">← Kembali ke katalog</a>
+    <a class="back-link catalog-back-button" href="{{ route('customer.products.index') }}">← Kembali ke katalog</a>
     <div class="section-heading">
         <div>
             <span class="eyebrow">PELACAKAN PESANAN</span>

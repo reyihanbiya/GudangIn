@@ -33,9 +33,12 @@ class CustomerCatalogTest extends TestCase
             $table->decimal('jumlah_barang', 15, 3);
         });
 
-        $this->createProduct('BRG0001', 'Semen Terlaris');
-        $this->createProduct('BRG0002', 'Besi Terlaris');
-        $this->createProduct('BRG0003', 'Cat Belum Terjual');
+        $this->createProduct('BRG0001', 'Semen Terlaris', 'Semen');
+        $this->createProduct('BRG0002', 'Besi Terlaris', 'Besi');
+        $this->createProduct('BRG0003', 'Cat Belum Terjual', 'Cat');
+        $this->createProduct('BRG0004', 'Kuas Cat', 'Alat');
+        $this->createProduct('BRG0005', 'Material Tambahan', 'Material');
+        $this->createProduct('BRG0006', 'Paku Beton', 'Paku');
 
         DB::table('detail_penjualan')->insert([
             ['id_penjualan' => 'JUAL0001', 'id_persediaan' => 'BRG0001', 'jumlah_barang' => 12],
@@ -88,16 +91,29 @@ class CustomerCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Semen Terlaris')
             ->assertSee('Tambahkan ke Keranjang')
-            ->assertSee('▦');
+            ->assertSee('🪣');
     }
 
-    private function createProduct(string $id, string $name): void
+    public function test_tools_material_and_nails_use_category_specific_icons(): void
+    {
+        $this->get(route('customer.products.index', ['mode' => 'jelajahi']))
+            ->assertOk()
+            ->assertSee('class="category-icon">🛠️</span>', false)
+            ->assertSee('class="category-icon">🪨</span>', false)
+            ->assertSee('class="category-icon">📌</span>', false);
+
+        $this->get(route('customer.products.show', 'BRG0004'))->assertSee('🛠️');
+        $this->get(route('customer.products.show', 'BRG0005'))->assertSee('🪨');
+        $this->get(route('customer.products.show', 'BRG0006'))->assertSee('📌');
+    }
+
+    private function createProduct(string $id, string $name, string $category): void
     {
         \App\Models\Persediaan::query()->create([
             'id_persediaan' => $id,
             'id_pegawai' => 'PGW0001',
             'nama_barang' => $name,
-            'kategori_barang' => 'Material',
+            'kategori_barang' => $category,
             'satuan' => 'sak',
             'stok' => 20,
             'harga_jual' => 75000,

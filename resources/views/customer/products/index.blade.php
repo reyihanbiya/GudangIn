@@ -8,14 +8,18 @@
 @php
     $isExplore = request('mode') === 'jelajahi' || $category !== '' || $search !== '';
     $categoryIcons = [
-        'semen' => '▦',
-        'pasir' => '◉',
-        'besi' => '╱',
-        'cat' => '▤',
-        'keramik' => '▧',
-        'batu' => '⬡',
-        'kayu' => '▥',
-        'pipa' => '◎',
+        'alat' => '🛠️',
+        'material' => '🪨',
+        'paku' => '📌',
+        'semen' => '🪣',
+        'bata' => '🧱',
+        'pasir' => '🏜️',
+        'besi' => '🔩',
+        'cat' => '🎨',
+        'keramik' => '🟫',
+        'batu' => '🪨',
+        'kayu' => '🪵',
+        'pipa' => '🛠️',
     ];
     $getCategoryIcon = function ($name) use ($categoryIcons) {
         $name = mb_strtolower($name);
@@ -25,7 +29,7 @@
             }
         }
 
-        return '◆';
+        return '🧱';
     };
 @endphp
 
@@ -42,6 +46,15 @@
             <div class="material-bar"></div>
         </div>
     </section>
+
+    <a class="catalog-calculator-card" href="{{ route('customer.calculator') }}">
+        <span class="catalog-calculator-icon" aria-hidden="true">⌁</span>
+        <span class="catalog-calculator-copy">
+            <strong>Hitung kebutuhan proyek</strong>
+            <small>Perkirakan material sebelum belanja</small>
+        </span>
+        <span class="catalog-calculator-action">Mulai hitung <b aria-hidden="true">→</b></span>
+    </a>
 
     <section class="catalog-section bestseller-section" id="bestsellers">
         <div class="section-heading">
@@ -108,7 +121,7 @@
                 class="category-chip {{ $category === '' ? 'active' : '' }}"
                 href="{{ route('customer.products.index', array_filter(['mode' => 'jelajahi', 'q' => $search, 'sort' => $sort])) }}"
             >
-                <span class="category-icon">▦</span><span>Semua</span>
+                <span class="category-icon">🏗️</span><span>Semua</span>
             </a>
             @foreach ($categories as $item)
                 <a
@@ -120,6 +133,12 @@
                 </a>
             @endforeach
         </div>
+
+        <a class="explore-calculator-link" href="{{ route('customer.calculator') }}">
+            <span class="explore-calculator-icon" aria-hidden="true">⌁</span>
+            <span>Butuh hitung kebutuhan proyek?</span>
+            <strong>Mulai hitung <b aria-hidden="true">→</b></strong>
+        </a>
 
         <div class="catalog-toolbar">
             <form method="GET" action="{{ route('customer.products.index') }}" class="explore-search">

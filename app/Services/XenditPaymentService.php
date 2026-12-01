@@ -7,6 +7,19 @@ use Illuminate\Support\Facades\Log;
 
 class XenditPaymentService
 {
+    public function isAvailable(): bool
+    {
+        $secretKey = config('services.xendit.secret_key');
+
+        return (bool) config('services.xendit.simulation')
+            || (is_string($secretKey) && $secretKey !== '');
+    }
+
+    public function isSimulation(): bool
+    {
+        return (bool) config('services.xendit.simulation');
+    }
+
     public function createQrisPayment(string $referenceId, float $amount): array
     {
         $secretKey = config('services.xendit.secret_key');

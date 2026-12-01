@@ -10,6 +10,7 @@
         'AWAITING_VERIFICATION' => 'Menunggu verifikasi',
         'REJECTED' => 'Bukti ditolak',
         'PAID' => 'Lunas',
+        'PAID_STOCK_CONFLICT' => 'Pembayaran perlu ditindaklanjuti',
         'FAILED' => 'Gagal',
         'EXPIRED' => 'Kedaluwarsa',
         'CANCELLED' => 'Dibatalkan',
@@ -34,7 +35,7 @@
 
 @section('content')
 <section class="customer-flow">
-    <a class="back-link" href="{{ route('customer.orders.index') }}">← Kembali ke pesanan</a>
+    <a class="back-button" href="{{ route('customer.orders.index') }}">← Kembali ke pesanan</a>
     @if (session('success'))
         <div class="customer-alert success">{{ session('success') }}</div>
     @endif
@@ -55,8 +56,18 @@
         </div>
         <p>{{ \Illuminate\Support\Carbon::parse($sale->tanggal)->format('d M Y') }} · ID pengiriman {{ $sale->id_pengiriman }}</p>
         <div class="checkout-line"><span>Total pesanan</span><strong>Rp{{ number_format((float) $sale->detailPenjualan->sum('subtotal') + (float) $sale->biaya_pengiriman, 0, ',', '.') }}</strong></div>
-        <div class="checkout-line"><span>Metode pembayaran</span><strong>{{ str_replace('_', ' ', ucfirst($payment?->method ?? $sale->metode_pembayaran ?? 'Tunai')) }}</strong></div>
+        <div class="checkout-line"><span>Metode pembayaran</span><strong>{{ ($payment?->method ?? $sale->metode_pembayaran) === 'qris' ? 'QRIS' : str_replace('_', ' ', ucfirst($payment?->method ?? $sale->metode_pembayaran ?? 'Tunai')) }}</strong></div>
     </section>
+
+    @if ($payment?->status === 'PAID' && $sale->status_pengiriman === 'DIPROSES')
+        <div class="customer-alert" role="status">
+            @if ($payment->method === 'qris')
+                Pembayaran QRIS sudah dikonfirmasi otomatis. Pesanan masih diproses oleh toko; status pengiriman akan berubah setelah pesanan disiapkan.
+            @else
+                Pembayaran sudah lunas. Pesanan masih diproses oleh toko; status pengiriman akan berubah setelah pesanan disiapkan.
+            @endif
+        </div>
+    @endif
 
     <section class="order-timeline-card">
         <h2>Status pesanan</h2>
@@ -88,10 +99,47 @@
             <p>Pembayaran otomatis diproses oleh Midtrans. Pesanan akan diperbarui setelah notifikasi terverifikasi.</p>
             <a class="hero-button" href="{{ $payment->checkout_url }}" rel="noopener">Buka halaman pembayaran <span>→</span></a>
         </section>
+    @elseif ($payment?->provider === 'xendit' && $payment->status === 'PENDING')
+        <section class="order-action-card">
+            @if ($xenditPayment)
+                <h2>{{ filled($xenditPayment->qr_string) ? 'Bayar dengan QRIS' : 'Konfirmasi QRIS sedang diperiksa' }}</h2>
+                <p>{{ filled($xenditPayment->qr_string)
+                    ? 'Pindai kode QR berikut menggunakan aplikasi mobile banking atau e-wallet.'
+                    : 'Jangan membuat pembayaran kedua. Status pembayaran akan diperbarui otomatis.' }}</p>
+                <div
+                    class="customer-order-qris-code"
+                    id="customer-order-qris"
+                    data-qr-value="{{ $xenditPayment->qr_string }}"
+                    data-status-url="{{ route('customer.orders.qris.status', $sale) }}"
+                    data-simulation="{{ $xenditPayment->isSimulation() ? 'true' : 'false' }}"
+                >
+                    @if (filled($xenditPayment->qr_string))
+                        <canvas id="customer-qris-code" aria-label="Kode pembayaran QRIS"></canvas>
+                    @endif
+                    <p id="customer-qris-render-error" role="alert" hidden>Kode QR tidak dapat ditampilkan. Muat ulang halaman untuk mencoba kembali.</p>
+                </div>
+                <p class="customer-order-qris-status" id="customer-qris-status" aria-live="polite">Menunggu pembayaran...</p>
+                @if ($xenditPayment->isSimulation())
+                    <div class="customer-alert error">Mode simulasi. QR ini tidak dapat digunakan untuk membayar sungguhan.</div>
+                    <form method="POST" action="{{ route('customer.orders.qris.simulate', $sale) }}">
+                        @csrf
+                        <button class="hero-button" type="submit">Bayar (Simulasi)</button>
+                    </form>
+                @endif
+            @else
+                <h2>Konfirmasi QRIS sedang diperiksa</h2>
+                <p>Jangan membuat pembayaran kedua. Hubungi toko dengan kode pesanan ini untuk memastikan status pembayaran.</p>
+            @endif
+        </section>
     @elseif ($payment?->provider === 'midtrans' && $payment->status === 'PENDING')
         <section class="order-action-card">
             <h2>Konfirmasi pembayaran sedang diperiksa</h2>
             <p>Gateway belum memberikan tautan pembayaran. Jangan membayar ulang; hubungi toko dengan kode pesanan ini untuk memastikan statusnya.</p>
+        </section>
+    @elseif ($payment?->status === 'PAID_STOCK_CONFLICT')
+        <section class="order-action-card">
+            <h2>Pembayaran perlu ditindaklanjuti</h2>
+            <p>Pembayaran telah diterima, tetapi stok pesanan tidak lagi tersedia. Silakan hubungi toko dengan kode pesanan ini.</p>
         </section>
     @elseif ($payment?->method === 'bank_transfer' && in_array($payment->status, ['AWAITING_PAYMENT', 'REJECTED'], true))
         <section class="order-action-card">
@@ -156,6 +204,57 @@
     </section>
 </section>
 @endsection
+
+@if ($payment?->provider === 'xendit' && $payment->status === 'PENDING' && $xenditPayment)
+    @push('scripts')
+        @vite('resources/js/app.js')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const panel = document.getElementById('customer-order-qris');
+                const status = document.getElementById('customer-qris-status');
+                const canvas = document.getElementById('customer-qris-code');
+                const renderError = document.getElementById('customer-qris-render-error');
+
+                if (canvas) {
+                    if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+                        window.QRCode.toCanvas(canvas, panel.dataset.qrValue, { width: 260, margin: 2 })
+                            .catch(() => {
+                                canvas.hidden = true;
+                                renderError.hidden = false;
+                            });
+                    } else {
+                        canvas.hidden = true;
+                        renderError.hidden = false;
+                    }
+                }
+
+                if (panel.dataset.simulation === 'true') return;
+
+                const checkPayment = async () => {
+                    try {
+                        const response = await fetch(panel.dataset.statusUrl, {
+                            headers: { Accept: 'application/json' },
+                            cache: 'no-store',
+                        });
+                        if (!response.ok) throw new Error('Status pembayaran tidak dapat diperiksa.');
+
+                        const result = await response.json();
+                        if (['SUCCEEDED', 'FAILED', 'EXPIRED', 'PAID_STOCK_CONFLICT'].includes(result.status)) {
+                            window.location.reload();
+                            return;
+                        }
+                    } catch {
+                        status.textContent = 'Belum menerima konfirmasi pembayaran. Halaman akan mencoba lagi.';
+                    }
+
+                    window.setTimeout(checkPayment, 5000);
+                };
+
+                window.setTimeout(checkPayment, 5000);
+            });
+        </script>
+    @endpush
+@endif
 
 @if ($mapsApiKey && $sale->jenis_pengiriman === 'pengiriman' && $destinationLat !== null && $destinationLng !== null)
     @push('scripts')

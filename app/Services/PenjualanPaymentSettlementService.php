@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\DetailPenjualan;
+use App\Models\CustomerPayment;
 use App\Models\Penjualan;
 use App\Models\Persediaan;
 use App\Models\XenditPayment;
+use App\Services\CustomerOrderService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class PenjualanPaymentSettlementService
 {
+    public function __construct(private CustomerOrderService $customerOrders) {}
+
     public function capture(XenditPayment $candidate, ?string $paymentId): void
     {
         DB::transaction(function () use ($candidate, $paymentId): void {
@@ -23,6 +27,97 @@ class PenjualanPaymentSettlementService
 
             if (in_array($payment->status, ['SUCCEEDED', 'PAID_STOCK_CONFLICT'], true)) {
                 return;
+            }
+
+            if ($payment->id_penjualan !== null) {
+                $customerPayment = CustomerPayment::query()
+                    ->where('id_penjualan', $payment->id_penjualan)
+                    ->where('reference_id', $payment->reference_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $sale = Penjualan::query()
+                    ->whereKey($payment->id_penjualan)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($customerPayment->status === 'PENDING') {
+                    $this->customerOrders->markPaid($customerPayment, $paymentId, 'gateway');
+                    $payment->update([
+                        'status' => 'SUCCEEDED',
+                        'payment_id' => $paymentId,
+                    ]);
+
+                    return;
+                }
+
+                if (in_array($customerPayment->status, ['FAILED', 'EXPIRED', 'CANCELLED'], true)) {
+                    if (! $this->tryReserveStock($payment, $paymentId)) {
+                        $customerPayment->update([
+                            'status' => 'PAID_STOCK_CONFLICT',
+                            'provider_transaction_id' => $paymentId,
+                        ]);
+                        $sale->update(['status_pembayaran' => 'PAID_STOCK_CONFLICT']);
+                        $this->customerOrders->recordEvent(
+                            $sale,
+                            'PAYMENT_STATUS',
+                            'PAID_STOCK_CONFLICT',
+                            'Pembayaran diterima setelah pesanan dibatalkan, tetapi stok tidak lagi tersedia. Hubungi toko.',
+                            'gateway',
+                            null,
+                            ['payment_id' => $customerPayment->id]
+                        );
+
+                        return;
+                    }
+
+                    $deliveryStatus = $sale->jenis_pengiriman === 'ambil_di_toko'
+                        ? 'SIAP_DIAMBIL'
+                        : 'DIPROSES';
+                    $customerPayment->update([
+                        'status' => 'PAID',
+                        'provider_transaction_id' => $paymentId,
+                        'verified_by_type' => 'gateway',
+                        'verified_at' => now(),
+                        'paid_at' => now(),
+                    ]);
+                    $sale->update([
+                        'status_pembayaran' => 'TERBAYAR',
+                        'status_pengiriman' => $deliveryStatus,
+                    ]);
+                    $payment->update([
+                        'status' => 'SUCCEEDED',
+                        'payment_id' => $paymentId,
+                    ]);
+                    $this->customerOrders->recordEvent(
+                        $sale,
+                        'DELIVERY_STATUS',
+                        $deliveryStatus,
+                        'Pesanan diproses kembali setelah pembayaran diterima.',
+                        'gateway'
+                    );
+                    $this->customerOrders->recordEvent(
+                        $sale,
+                        'PAYMENT_STATUS',
+                        'PAID',
+                        'Pembayaran berhasil dikonfirmasi setelah status sebelumnya berakhir.',
+                        'gateway',
+                        null,
+                        ['payment_id' => $customerPayment->id]
+                    );
+
+                    return;
+                }
+
+                if ($customerPayment->status === 'PAID') {
+                    $payment->update([
+                        'status' => 'SUCCEEDED',
+                        'payment_id' => $paymentId,
+                    ]);
+
+                    return;
+                }
+
+                throw new \LogicException('Status pembayaran pelanggan tidak dapat diselesaikan oleh Xendit.');
             }
 
             if ($payment->isSimulation()) {
@@ -80,6 +175,18 @@ class PenjualanPaymentSettlementService
                 ->firstOrFail();
 
             if ($payment->status !== 'PENDING') {
+                return;
+            }
+
+            if ($payment->id_penjualan !== null) {
+                $customerPayment = CustomerPayment::query()
+                    ->where('id_penjualan', $payment->id_penjualan)
+                    ->where('reference_id', $payment->reference_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $this->customerOrders->failGatewayPayment($customerPayment, $status);
+                $payment->update(['status' => $status]);
+
                 return;
             }
 

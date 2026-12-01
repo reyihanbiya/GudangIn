@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Http\Controllers;
-
 use App\Models\CustomerPayment;
 use App\Models\Penjualan;
 use App\Models\OrderEvent;
@@ -19,10 +17,13 @@ class PaymentReviewController extends Controller
     {
         $payments = CustomerPayment::query()
             ->with(['penjualan.pelanggan'])
-            ->whereIn('status', ['AWAITING_VERIFICATION', 'PENDING'])
-            ->orderByRaw("CASE WHEN status = 'AWAITING_VERIFICATION' THEN 0 ELSE 1 END")
-            ->orderBy('created_at')
+            ->activeOnlineOrders()
+            ->orderByRaw("CASE status WHEN 'AWAITING_VERIFICATION' THEN 0 WHEN 'AWAITING_PAYMENT' THEN 1 WHEN 'PENDING' THEN 2 ELSE 3 END")
+            ->orderByDesc('created_at')
             ->paginate(20);
+
+        $activeOnlineOrdersCount = $payments->total();
+
         $pickupOrders = Penjualan::query()
             ->with(['pelanggan', 'payments'])
             ->where('jenis_pengiriman', 'ambil_di_toko')
@@ -30,7 +31,11 @@ class PaymentReviewController extends Controller
             ->orderBy('tanggal')
             ->get();
 
-        return view('payments.review', compact('payments', 'pickupOrders'));
+        return view('payments.review', compact(
+            'payments',
+            'pickupOrders',
+            'activeOnlineOrdersCount'
+        ));
     }
 
     public function completePickup(Penjualan $penjualan): RedirectResponse
@@ -50,6 +55,7 @@ class PaymentReviewController extends Controller
                 ->whereKey($penjualan->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
+
             if (
                 $sale->jenis_pengiriman !== 'ambil_di_toko'
                 || $sale->status_pengiriman !== 'SIAP_DIAMBIL'
@@ -61,6 +67,7 @@ class PaymentReviewController extends Controller
             }
 
             $sale->update(['status_pengiriman' => 'SELESAI']);
+
             OrderEvent::query()->create([
                 'id_penjualan' => $sale->id_penjualan,
                 'event_type' => 'DELIVERY_STATUS',
@@ -101,23 +108,31 @@ class PaymentReviewController extends Controller
             $reviewerId = (string) Auth::guard('owner')->id();
         }
 
+        $startShipping = false;
+
         if ($data['action'] === 'approve') {
             $sale = $payment->penjualan()->firstOrFail();
+
             if ($payment->method === 'cod' && $sale->status_pengiriman !== 'SELESAI') {
                 throw ValidationException::withMessages([
                     'payment' => 'Pembayaran COD baru dapat diverifikasi setelah pesanan selesai dikirim.',
                 ]);
             }
+
             $canVerifyTransfer = $payment->method === 'bank_transfer'
                 && $payment->status === 'AWAITING_VERIFICATION';
+
             $canVerifyCash = in_array($payment->method, ['store_cash', 'cod'], true)
                 && $payment->status === 'PENDING';
+
             if (! $canVerifyTransfer && ! $canVerifyCash) {
                 throw ValidationException::withMessages([
                     'payment' => 'Pembayaran ini tidak dapat diverifikasi secara manual.',
                 ]);
             }
-            $orders->markPaid($payment, null, $reviewerType, $reviewerId);
+
+            $startShipping = $canVerifyTransfer && $sale->jenis_pengiriman === 'pengiriman';
+            $orders->markPaid($payment, null, $reviewerType, $reviewerId, $startShipping);
         } else {
             $orders->rejectManualPayment(
                 $payment,
@@ -130,7 +145,9 @@ class PaymentReviewController extends Controller
         return redirect()
             ->back()
             ->with('status', $data['action'] === 'approve'
-                ? 'Pembayaran berhasil diverifikasi.'
+                ? (($startShipping ?? false)
+                    ? 'Pembayaran berhasil diverifikasi dan pesanan kini dalam pengiriman.'
+                    : 'Pembayaran berhasil diverifikasi.')
                 : 'Bukti pembayaran ditolak.');
     }
 }

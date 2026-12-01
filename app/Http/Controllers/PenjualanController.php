@@ -40,7 +40,7 @@ class PenjualanController extends Controller
     public function history(): View
     {
         $transactions = Penjualan::query()
-            ->with(['pelanggan', 'pegawai'])
+            ->with(['pelanggan', 'pegawai', 'payments'])
             ->withSum('detailPenjualan as total', 'subtotal')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_penjualan')
@@ -350,6 +350,7 @@ class PenjualanController extends Controller
     public function show(Penjualan $penjualan): View
     {
         $penjualan->load(['pelanggan', 'pegawai', 'detailPenjualan.persediaan']);
+        $deliveryFee = (float) $penjualan->biaya_pengiriman;
 
         return view('transactions.show', [
             'title' => 'Detail penjualan',
@@ -361,7 +362,8 @@ class PenjualanController extends Controller
             'status' => null,
             'lines' => $penjualan->detailPenjualan,
             'priceField' => 'harga_satuan',
-            'total' => $penjualan->detailPenjualan->sum('subtotal'),
+            'deliveryFee' => $deliveryFee,
+            'total' => $penjualan->detailPenjualan->sum('subtotal') + $deliveryFee,
             'backRoute' => route('employee.penjualan.index'),
         ]);
     }

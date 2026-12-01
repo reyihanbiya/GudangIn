@@ -95,7 +95,7 @@ class MaterialCoefficientSettings extends Component
                     'satuan_koefisien' => $material['satuan_koefisien'],
                     'persen_susut' => $material['persen_susut'],
                     'per_lapis' => (bool) $material['per_lapis'],
-                    'sumber' => 'SNI/AHSP, perlu diverifikasi',
+                    'sumber' => 'Input manual; verifikasi teknisi',
                 ]);
             }
         });
