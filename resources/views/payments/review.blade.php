@@ -61,6 +61,11 @@
                             @if ($payment->status === 'AWAITING_PAYMENT')
                                 <span>Menunggu pelanggan membayar</span>
                             @endif
+                            @if ($payment->method === 'qris' && $payment->status === 'PENDING')
+                                <span>Menunggu konfirmasi otomatis pembayaran QRIS</span>
+                            @elseif ($payment->method === 'qris' && $payment->status === 'PAID')
+                                <span>QRIS sudah dikonfirmasi otomatis; tidak perlu verifikasi manual</span>
+                            @endif
                             @if ($payment->proof_path)
                                 <a href="{{ route($routePrefix.'.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>
                             @endif

@@ -27,7 +27,7 @@
     @if ($penawaran->alamat_pengiriman)<p><strong>Alamat pengiriman:</strong> {{ $penawaran->alamat_pengiriman }}</p>@endif
 
     @if ($penawaran->pekerjaan)
-        <h2>Rencana pekerjaan</h2>
+        <h2>Rencana Pengerjaan</h2>
         @foreach ($penawaran->pekerjaan as $work)
             <p>{{ $work['nama'] ?? 'Pekerjaan' }} · volume {{ $work['volume_input'] }} @if (! empty($work['tebal_cm'])) · tebal {{ $work['tebal_cm'] }} cm @endif @if (! empty($work['jumlah_lapis'])) · {{ $work['jumlah_lapis'] }} lapis @endif</p>
         @endforeach

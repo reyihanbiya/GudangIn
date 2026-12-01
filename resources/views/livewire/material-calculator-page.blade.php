@@ -1,10 +1,10 @@
-@section('title', 'Kalkulator Material | GudangIn')
+@section('title', 'Rekomendasi Material | GudangIn')
 
 <section class="material-page">
     <header class="material-page-heading">
         <div>
             <p class="material-eyebrow">Perencanaan proyek</p>
-            <h1>Kalkulator Material</h1>
+            <h1>Rekomendasi Material</h1>
             <p>Hitung kebutuhan material dan siapkan penawaran proyek.</p>
         </div>
     </header>
@@ -16,7 +16,7 @@
 
     @if ($tab === 'hitung')
         <section class="material-card">
-            <h2>Rencana pekerjaan</h2>
+            <h2>Rencana Pengerjaan</h2>
             @include('livewire.partials.material-work-form')
             <div class="material-actions">
                 <button class="material-button material-button-primary" type="button" wire:click="calculate" wire:loading.attr="disabled" wire:target="calculate">

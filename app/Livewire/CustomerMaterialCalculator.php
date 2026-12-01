@@ -22,7 +22,7 @@ class CustomerMaterialCalculator extends Component
     public function addWork(): void
     {
         if (count($this->works) >= 10) {
-            $this->addError('works', 'Maksimal 10 jenis pekerjaan dalam satu perhitungan.');
+            $this->addError('works', 'Maksimal 10 jenis pengerjaan dalam satu perhitungan.');
 
             return;
         }
@@ -188,9 +188,9 @@ class CustomerMaterialCalculator extends Component
     private function messages(): array
     {
         return [
-            'works.required' => 'Tambahkan minimal satu jenis pekerjaan.',
-            'works.*.jenis_pekerjaan_id.required' => 'Pilih jenis pekerjaan.',
-            'works.*.jenis_pekerjaan_id.exists' => 'Jenis pekerjaan tidak aktif atau tidak tersedia.',
+            'works.required' => 'Tambahkan minimal satu jenis pengerjaan.',
+            'works.*.jenis_pekerjaan_id.required' => 'Pilih pengerjaan.',
+            'works.*.jenis_pekerjaan_id.exists' => 'Jenis pengerjaan tidak aktif atau tidak tersedia.',
             'works.*.volume_input.required' => 'Masukkan luas atau volume pekerjaan.',
             'works.*.volume_input.gt' => 'Luas atau volume harus lebih besar dari nol.',
             'works.*.volume_input.max' => 'Maksimal luas atau volume adalah 10.000.',

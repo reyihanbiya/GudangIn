@@ -147,8 +147,8 @@ class MaterialCalculatorModal extends Component
     {
         return [
             'works.required' => 'Tambahkan minimal satu baris pekerjaan.',
-            'works.*.jenis_pekerjaan_id.required' => 'Pilih jenis pekerjaan.',
-            'works.*.jenis_pekerjaan_id.exists' => 'Jenis pekerjaan tidak aktif atau tidak tersedia.',
+            'works.*.jenis_pekerjaan_id.required' => 'Pilih pengerjaan.',
+            'works.*.jenis_pekerjaan_id.exists' => 'Jenis pengerjaan tidak aktif atau tidak tersedia.',
             'works.*.volume_input.required' => 'Masukkan volume lebih dari nol.',
             'works.*.volume_input.gt' => 'Volume harus lebih besar dari nol.',
             'works.*.volume_input.max' => 'Volume maksimal 10.000.',

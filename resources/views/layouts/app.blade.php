@@ -116,7 +116,7 @@
                                     <circle cx="18" cy="17" r="3"/>
                                 </svg>
                             </span>
-                            Kalkulator Material
+                            Rekomendasi Material
                         </a>
 
                         <a class="{{ request()->routeIs('employee.pengiriman.*', 'employee.pelanggan.*') ? 'active' : '' }}" href="{{ route('employee.pengiriman.index') }}">
@@ -179,7 +179,7 @@
                                     <circle cx="18" cy="17" r="3"/>
                                 </svg>
                             </span>
-                            Kalkulator Material
+                            Rekomendasi Material
                         </a>
 
                         <a class="{{ request()->routeIs('owner.accounts.*') ? 'active' : '' }}" href="{{ route('owner.accounts.index') }}">

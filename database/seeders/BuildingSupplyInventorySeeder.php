@@ -40,6 +40,22 @@ class BuildingSupplyInventorySeeder extends Seeder
             ['Kawat bendrat', 'Besi', 'kg', 30, 25000],
             ['Kuas cat 2 inci', 'Alat', 'pcs', 30, 15000],
             ['Lem pipa PVC 45 g', 'Alat', 'tube', 20, 15000],
+            ['Bata ringan AAC 10 x 20 x 60 cm', 'Bata', 'pcs', 400, 10000],
+            ['Mortar perekat bata ringan 40 kg', 'Semen', 'sak', 20, 85000],
+            ['Mortar plester 40 kg', 'Semen', 'sak', 15, 85000],
+            ['Mortar acian 20 kg', 'Semen', 'sak', 20, 65000],
+            ['Mortar perekat keramik 25 kg', 'Semen', 'sak', 20, 90000],
+            ['Nat keramik 1 kg', 'Material', 'bungkus', 30, 18000],
+            ['Plamir tembok 5 kg', 'Cat', 'ember', 15, 65000],
+            ['Cat dasar interior 5 liter', 'Cat', 'ember', 15, 125000],
+            ['Cat dasar eksterior 5 liter', 'Cat', 'ember', 15, 145000],
+            ['Cat eksterior 5 liter', 'Cat', 'ember', 15, 175000],
+            ['Cat dasar kayu dan besi 1 kg', 'Cat', 'kaleng', 15, 55000],
+            ['Gypsum board 9 mm 120 x 240 cm', 'Material', 'lembar', 30, 75000],
+            ['Sekrup gypsum 100 pcs', 'Alat', 'box', 20, 20000],
+            ['Waterproofing coating 20 kg', 'Material', 'pail', 10, 280000],
+            ['Amplas tembok 1 lembar', 'Alat', 'lembar', 100, 3000],
+            ['Hollow galvanis 4 x 4 cm 4 m', 'Besi', 'batang', 30, 75000],
         ];
 
         foreach ($products as [$name, $category, $unit, $stock, $price]) {

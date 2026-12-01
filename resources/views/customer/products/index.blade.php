@@ -8,7 +8,11 @@
 @php
     $isExplore = request('mode') === 'jelajahi' || $category !== '' || $search !== '';
     $categoryIcons = [
-        'semen' => '🧱',
+        'alat' => '🛠️',
+        'material' => '🪨',
+        'paku' => '📌',
+        'semen' => '🪣',
+        'bata' => '🧱',
         'pasir' => '🏜️',
         'besi' => '🔩',
         'cat' => '🎨',
