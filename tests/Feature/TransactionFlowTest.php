@@ -1531,7 +1531,8 @@ class TransactionFlowTest extends TestCase
         $response = $this->post(route('customer.checkout.store'), [
             'nama_pelanggan' => 'Pembeli Online',
             'no_hp' => '081234567890',
-            'jenis_pengiriman' => 'ambil_di_toko',
+            'jenis_pengiriman' => 'pengiriman',
+            'alamat' => 'Jl. Contoh No. 12',
             'metode_pembayaran' => 'qris',
         ]);
 
@@ -1548,7 +1549,8 @@ class TransactionFlowTest extends TestCase
         ]);
         $this->get(route('customer.orders.show', $sale))
             ->assertOk()
-            ->assertSee('Bayar dengan QRIS');
+            ->assertSee('Bayar dengan QRIS')
+            ->assertSee('class="back-button"');
 
         $xenditPayment->update(['payment_request_id' => 'pending-'.$xenditPayment->reference_id]);
         $this->postJson(route('xendit.webhook'), [
@@ -1576,7 +1578,12 @@ class TransactionFlowTest extends TestCase
         $this->assertDatabaseHas('penjualan', [
             'id_penjualan' => $sale->id_penjualan,
             'status_pembayaran' => 'TERBAYAR',
+            'status_pengiriman' => 'DIPROSES',
         ]);
+        $this->get(route('customer.orders.show', $sale))
+            ->assertOk()
+            ->assertSee('Pembayaran QRIS sudah dikonfirmasi otomatis.')
+            ->assertSee('Pesanan masih diproses oleh toko; status pengiriman akan berubah setelah pesanan disiapkan.');
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 3,
@@ -1586,6 +1593,8 @@ class TransactionFlowTest extends TestCase
             ->assertOk()
             ->assertSee($sale->id_penjualan)
             ->assertSee('Lunas')
+            ->assertSee('QRIS sudah dikonfirmasi otomatis; tidak perlu verifikasi manual')
+            ->assertDontSee('Verifikasi lunas')
             ->assertSee('payment-notification-badge');
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.penjualan.history'))

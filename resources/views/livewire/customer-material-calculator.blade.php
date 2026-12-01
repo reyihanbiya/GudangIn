@@ -6,27 +6,31 @@
     @livewireScripts
 @endpush
 
-@section('title', 'Kalkulator Material')
+@section('title', 'Rekomendasi Material')
 
 <section class="customer-material-page">
     <a class="customer-material-back" href="{{ route('customer.explore') }}">← Kembali ke katalog</a>
 
     <header class="customer-material-heading">
         <span class="eyebrow">PERENCANAAN PROYEK</span>
-        <h1>Kalkulator Material</h1>
+        <h1>Rekomendasi Material</h1>
         <p>Perkirakan kebutuhan bahan bangunan sebelum mulai belanja.</p>
     </header>
 
+    <div class="customer-material-notice">
+        Hasil kalkulasi adalah estimasi awal berdasarkan asumsi koefisien dan kemasan. Verifikasi ukuran barang serta kebutuhan aktual; hasil ini bukan desain struktur atau RAB final.
+    </div>
+
     @if ($jobs->isEmpty())
         <div class="customer-material-notice">
-            Kalkulator belum memiliki jenis pekerjaan aktif. Silakan coba kembali nanti.
+            Rekomendasi material belum memiliki jenis pengerjaan aktif. Silakan coba kembali nanti.
         </div>
     @else
         <section class="customer-material-card" aria-labelledby="customer-material-work-heading">
             <div class="customer-material-card-heading">
                 <div>
                     <span class="customer-material-step">LANGKAH 1</span>
-                    <h2 id="customer-material-work-heading">Rencana pekerjaan</h2>
+                    <h2 id="customer-material-work-heading">Rencana Pengerjaan</h2>
                 </div>
                 <span class="customer-material-icon" aria-hidden="true">⌁</span>
             </div>
@@ -45,9 +49,9 @@
                         </div>
 
                         <label>
-                            <span>Jenis pekerjaan</span>
+                            <span>Jenis Pengerjaan</span>
                             <select wire:model.live="works.{{ $index }}.jenis_pekerjaan_id">
-                                <option value="">Pilih jenis pekerjaan</option>
+                                <option value="">Pilih Pengerjaan</option>
                                 @foreach ($jobs as $job)
                                     <option value="{{ $job->id }}">{{ $job->nama }}</option>
                                 @endforeach

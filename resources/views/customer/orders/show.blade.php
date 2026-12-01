@@ -35,7 +35,7 @@
 
 @section('content')
 <section class="customer-flow">
-    <a class="back-link" href="{{ route('customer.orders.index') }}">← Kembali ke pesanan</a>
+    <a class="back-button" href="{{ route('customer.orders.index') }}">← Kembali ke pesanan</a>
     @if (session('success'))
         <div class="customer-alert success">{{ session('success') }}</div>
     @endif
@@ -58,6 +58,16 @@
         <div class="checkout-line"><span>Total pesanan</span><strong>Rp{{ number_format((float) $sale->detailPenjualan->sum('subtotal') + (float) $sale->biaya_pengiriman, 0, ',', '.') }}</strong></div>
         <div class="checkout-line"><span>Metode pembayaran</span><strong>{{ ($payment?->method ?? $sale->metode_pembayaran) === 'qris' ? 'QRIS' : str_replace('_', ' ', ucfirst($payment?->method ?? $sale->metode_pembayaran ?? 'Tunai')) }}</strong></div>
     </section>
+
+    @if ($payment?->status === 'PAID' && $sale->status_pengiriman === 'DIPROSES')
+        <div class="customer-alert" role="status">
+            @if ($payment->method === 'qris')
+                Pembayaran QRIS sudah dikonfirmasi otomatis. Pesanan masih diproses oleh toko; status pengiriman akan berubah setelah pesanan disiapkan.
+            @else
+                Pembayaran sudah lunas. Pesanan masih diproses oleh toko; status pengiriman akan berubah setelah pesanan disiapkan.
+            @endif
+        </div>
+    @endif
 
     <section class="order-timeline-card">
         <h2>Status pesanan</h2>

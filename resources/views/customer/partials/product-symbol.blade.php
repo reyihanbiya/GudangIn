@@ -1,14 +1,18 @@
 @php
     $symbolSource = mb_strtolower(trim(($category ?? '').' '.($name ?? '')));
     $symbols = [
-        'semen' => '▦',
-        'pasir' => '◉',
-        'besi' => '╱',
-        'cat' => '▤',
-        'keramik' => '▧',
-        'batu' => '⬡',
-        'kayu' => '▥',
-        'pipa' => '◎',
+        'alat' => '🛠️',
+        'material' => '🪨',
+        'paku' => '📌',
+        'semen' => '🪣',
+        'bata' => '🧱',
+        'pasir' => '🏜️',
+        'besi' => '🔩',
+        'cat' => '🎨',
+        'keramik' => '🟫',
+        'batu' => '🪨',
+        'kayu' => '🪵',
+        'pipa' => '🛠️',
     ];
     $symbol = '◆';
     foreach ($symbols as $keyword => $candidate) {

@@ -1,7 +1,7 @@
 <div class="material-work-list">
     @if ($jobs->isEmpty())
         <div class="material-alert">
-            Belum ada jenis pekerjaan aktif. Pemilik dapat menambahkannya melalui menu Pengaturan Koefisien Material,
+            Belum ada jenis pengerjaan aktif. Pemilik dapat menambahkannya melalui menu Pengaturan Koefisien Material,
             atau memuat lima contoh awal dengan perintah seeder kalkulator material.
         </div>
     @endif
@@ -9,9 +9,9 @@
         @php($selectedJob = $jobs->firstWhere('id', $work['jenis_pekerjaan_id'] ?? null))
         <article class="material-work-row">
             <label>
-                <span>Jenis pekerjaan</span>
+                <span>Jenis Pengerjaan</span>
                 <select wire:model.live="works.{{ $index }}.jenis_pekerjaan_id">
-                    <option value="">Pilih pekerjaan</option>
+                    <option value="">Pilih Pengerjaan</option>
                     @foreach ($jobs as $job)
                         <option value="{{ $job->id }}">{{ $job->nama }}</option>
                     @endforeach
