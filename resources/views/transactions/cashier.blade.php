@@ -103,12 +103,42 @@
                 <div class="cashier-cart-footer">
                     <div class="cashier-subtotal"><span>Subtotal</span><strong id="cashier-subtotal">Rp0</strong></div>
                     <div class="cashier-total"><span>Total</span><strong id="cashier-total">Rp0</strong></div>
+                    <fieldset class="cashier-payment-method">
+                        <legend>Metode pembayaran</legend>
+                        <div class="cashier-payment-options">
+                            <label class="cashier-payment-option">
+                                <input type="radio" name="metode_pembayaran" value="qris" @checked(old('metode_pembayaran', 'qris') === 'qris') required>
+                                <span class="cashier-payment-option-card">
+                                    <span class="cashier-payment-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                                            <path d="M14 14h3v3h-3zM20 14v2M17 20h4M20 18v3"/>
+                                        </svg>
+                                    </span>
+                                    <span class="cashier-payment-copy"><strong>QRIS</strong><small>Bayar dengan pindai QR</small></span>
+                                </span>
+                            </label>
+                            <label class="cashier-payment-option">
+                                <input type="radio" name="metode_pembayaran" value="store_cash" @checked(old('metode_pembayaran') === 'store_cash') required>
+                                <span class="cashier-payment-option-card">
+                                    <span class="cashier-payment-icon" aria-hidden="true">Rp</span>
+                                    <span class="cashier-payment-copy"><strong>Cash</strong><small>Bayar langsung di kasir</small></span>
+                                </span>
+                            </label>
+                        </div>
+                    </fieldset>
                     <button class="cashier-checkout-button" id="cashier-checkout" type="submit" disabled>
-                        {{ config('services.xendit.simulation') ? 'Buat QR Simulasi' : 'Bayar QRIS' }}
+                        <span id="cashier-checkout-label">{{ old('metode_pembayaran', 'qris') === 'store_cash' ? 'Selesaikan pembayaran cash' : (config('services.xendit.simulation') ? 'Buat QR Simulasi' : 'Bayar QRIS') }}</span>
                         <span aria-hidden="true">→</span>
                     </button>
                     <p class="cashier-checkout-hint" id="cashier-checkout-hint">
-                        {{ config('services.xendit.simulation') ? 'Mode simulasi · tidak ada pembayaran sungguhan' : 'Pembayaran aman melalui Xendit' }}
+                        @if (old('metode_pembayaran', 'qris') === 'store_cash')
+                            Pembayaran tunai dicatat langsung di kasir
+                        @else
+                            {{ config('services.xendit.simulation') ? 'Mode simulasi · tidak ada pembayaran sungguhan' : 'Pembayaran aman melalui Xendit' }}
+                        @endif
                     </p>
                 </div>
             </form>
@@ -133,6 +163,9 @@
             const addressField = document.getElementById('cashier-address-field');
             const checkout = document.getElementById('cashier-checkout');
             const checkoutHint = document.getElementById('cashier-checkout-hint');
+            const checkoutLabel = document.getElementById('cashier-checkout-label');
+            const paymentMethodOptions = document.querySelectorAll('input[name="metode_pembayaran"]');
+            const qrisSimulation = @json((bool) config('services.xendit.simulation'));
             const money = (amount) => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(amount || 0)}`;
             const cart = new Map();
             let activeCategory = 'Semua barang';
@@ -181,7 +214,16 @@
                 cartCount.textContent = cart.size;
                 document.getElementById('cashier-subtotal').textContent = money(total);
                 document.getElementById('cashier-total').textContent = money(total);
-                checkoutHint.textContent = `${cart.size} jenis barang dipilih · QRIS`;
+                const selectedMethod = document.querySelector('input[name="metode_pembayaran"]:checked')?.value || 'qris';
+                if (selectedMethod === 'store_cash') {
+                    checkoutLabel.textContent = 'Selesaikan pembayaran cash';
+                    checkoutHint.textContent = `${cart.size} jenis barang dipilih · pembayaran tunai`;
+                } else {
+                    checkoutLabel.textContent = qrisSimulation ? 'Buat QR Simulasi' : 'Bayar QRIS';
+                    checkoutHint.textContent = qrisSimulation
+                        ? `${cart.size} jenis barang dipilih · mode simulasi`
+                        : `${cart.size} jenis barang dipilih · QRIS`;
+                }
                 const needsAddress = deliverySelect.value === 'ya';
                 const customerIsValid = Boolean(newCustomerName.value.trim()
                     && (!needsAddress || newCustomerAddress.value.trim()));
@@ -308,6 +350,7 @@
             search.addEventListener('input', filterProducts);
             newCustomerFields.addEventListener('input', updateSummary);
             deliverySelect.addEventListener('change', updateDeliveryFields);
+            paymentMethodOptions.forEach((option) => option.addEventListener('change', updateSummary));
             document.addEventListener('keydown', (event) => {
                 if (event.key === '/' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
                     event.preventDefault();

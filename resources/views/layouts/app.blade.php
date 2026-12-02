@@ -109,16 +109,6 @@
                             Kasir
                         </a>
 
-                        <a class="{{ request()->routeIs('employee.kalkulator.*') ? 'active' : '' }}" href="{{ route('employee.kalkulator.index') }}">
-                            <span class="cashier-nav-icon" aria-hidden="true">
-                                <svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 5h16M4 10h16M4 15h10M4 20h8"/>
-                                    <circle cx="18" cy="17" r="3"/>
-                                </svg>
-                            </span>
-                            Rekomendasi Material
-                        </a>
-
                         <a class="{{ request()->routeIs('employee.pengiriman.*', 'employee.pelanggan.*') ? 'active' : '' }}" href="{{ route('employee.pengiriman.index') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">
                                 <svg data-icon="delivery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -170,16 +160,6 @@
                                 </svg>
                             </span>
                             Ringkasan
-                        </a>
-
-                        <a class="{{ request()->routeIs('owner.kalkulator.*') ? 'active' : '' }}" href="{{ route('owner.kalkulator.index') }}">
-                            <span class="cashier-nav-icon" aria-hidden="true">
-                                <svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4 5h16M4 10h16M4 15h10M4 20h8"/>
-                                    <circle cx="18" cy="17" r="3"/>
-                                </svg>
-                            </span>
-                            Rekomendasi Material
                         </a>
 
                         <a class="{{ request()->routeIs('owner.accounts.*') ? 'active' : '' }}" href="{{ route('owner.accounts.index') }}">

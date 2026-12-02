@@ -90,6 +90,7 @@ class TransactionFlowTest extends TestCase
             $table->decimal('longitude_pengiriman', 10, 7)->nullable();
             $table->decimal('biaya_pengiriman', 15, 2)->default(0);
             $table->string('id_kurir', 10)->nullable();
+            $table->timestamp('surat_jalan_dicetak_at')->nullable();
         });
 
         Schema::create('detail_penjualan', function (Blueprint $table): void {
@@ -784,10 +785,11 @@ class TransactionFlowTest extends TestCase
             ->assertSee('0,75 kg');
     }
 
-    public function test_employee_can_export_a_delivery_note_pdf_from_the_delivery_menu(): void
+    public function test_employee_can_view_and_print_a_delivery_note_with_persistent_status(): void
     {
         $transaction = Penjualan::query()->create([
             'id_penjualan' => 'PJ26110001',
+            'id_pengiriman' => 'PNG0008',
             'id_pelanggan' => $this->customer->id_pelanggan,
             'id_pegawai' => $this->employee->id_pegawai,
             'tanggal' => today()->toDateString(),
@@ -812,10 +814,14 @@ class TransactionFlowTest extends TestCase
             ->get(route('employee.pengiriman.index'))
             ->assertOk()
             ->assertSee('Pelanggan Uji')
-            ->assertSee('Lihat PDF')
-            ->assertSee('Ekspor PDF')
-            ->assertSee(route('employee.penjualan.delivery-note.preview', $transaction), false)
-            ->assertSee(route('employee.penjualan.delivery-note', $transaction), false);
+            ->assertSee('Surat Jalan')
+            ->assertSee('aria-label="Lihat surat jalan"', false)
+            ->assertSee('aria-label="Unduh surat jalan"', false)
+            ->assertSee('aria-label="Ubah transaksi"', false)
+            ->assertSee('aria-label="Hapus transaksi"', false)
+            ->assertSee('Siap dikirim')
+            ->assertDontSee('Ekspor PDF')
+            ->assertSee(route('employee.penjualan.delivery-note.preview', $transaction), false);
 
         $previewResponse = $this->actingAs($this->employee, 'employee')
             ->get(route('employee.penjualan.delivery-note.preview', $transaction));
@@ -824,14 +830,21 @@ class TransactionFlowTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('inline;', $previewResponse->headers->get('content-disposition'));
         $this->assertStringStartsWith('%PDF-', $previewResponse->getContent());
+        $this->assertNull($transaction->fresh()->surat_jalan_dicetak_at);
 
         $response = $this->actingAs($this->employee, 'employee')
-            ->get(route('employee.penjualan.delivery-note', $transaction));
+            ->post(route('employee.pengiriman.print', $transaction));
 
         $response->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertHeader('content-disposition', 'attachment; filename=surat-jalan-PJ26110001.pdf');
+            ->assertHeader('content-disposition', 'attachment; filename="surat-jalan-PNG0008.pdf"');
         $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertNotNull($transaction->fresh()->surat_jalan_dicetak_at);
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.pengiriman.index'))
+            ->assertOk()
+            ->assertSee('Sudah dikirim')
+            ->assertDontSee('Siap dikirim');
     }
 
     public function test_cashier_can_create_customer_with_shipping_address_during_checkout(): void
@@ -840,6 +853,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
@@ -892,6 +906,8 @@ class TransactionFlowTest extends TestCase
 
         $sale = Penjualan::query()->firstOrFail();
         $this->assertSame($customer->id_pelanggan, $sale->id_pelanggan);
+        $this->assertSame('qris', $sale->metode_pembayaran);
+        $this->assertSame('TERBAYAR', $sale->status_pembayaran);
         $this->assertDatabaseHas('detail_penjualan', [
             'id_penjualan' => $sale->id_penjualan,
             'harga_satuan' => 75000,
@@ -933,6 +949,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Simulasi',
@@ -974,6 +991,55 @@ class TransactionFlowTest extends TestCase
             'harga_satuan' => 75000,
             'jumlah_barang' => 1,
         ]);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $payment->id_penjualan,
+            'metode_pembayaran' => 'qris',
+            'status_pembayaran' => 'TERBAYAR',
+        ]);
+        Http::assertNothingSent();
+    }
+
+    public function test_cashier_can_complete_cash_payment_without_creating_qris_payment(): void
+    {
+        Http::fake();
+
+        $response = $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'store_cash',
+                'dikirim' => 'ya',
+                'pelanggan_baru' => [
+                    'nama_pelanggan' => 'Pelanggan Cash',
+                    'no_hp' => '08123456789',
+                    'alamat' => 'Jl. Tunai No. 5',
+                ],
+                'tanggal' => today()->toDateString(),
+                'items' => [[
+                    'id_persediaan' => $this->product->id_persediaan,
+                    'jumlah_barang' => 2,
+                    'harga_satuan' => 1,
+                ]],
+            ]);
+
+        $sale = Penjualan::query()->firstOrFail();
+        $response->assertRedirect(route('employee.penjualan.show', $sale));
+        $this->assertSame('store_cash', $sale->metode_pembayaran);
+        $this->assertSame('TERBAYAR', $sale->status_pembayaran);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'alamat_pengiriman' => 'Jl. Tunai No. 5',
+            'telepon_penerima' => '08123456789',
+        ]);
+        $this->assertDatabaseHas('detail_penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'id_persediaan' => $this->product->id_persediaan,
+            'harga_satuan' => 75000,
+            'jumlah_barang' => 2,
+        ]);
+        $this->assertDatabaseHas('persediaan', [
+            'id_persediaan' => $this->product->id_persediaan,
+            'stok' => 3,
+        ]);
+        $this->assertDatabaseCount('xendit_payments', 0);
         Http::assertNothingSent();
     }
 
@@ -981,6 +1047,7 @@ class TransactionFlowTest extends TestCase
     {
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'tanggal' => today()->toDateString(),
                 'items' => [[
                     'id_persediaan' => $this->product->id_persediaan,
@@ -997,6 +1064,7 @@ class TransactionFlowTest extends TestCase
     {
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Tanpa Alamat',
@@ -1020,6 +1088,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'tidak',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Ambil Sendiri',
@@ -1092,7 +1161,7 @@ class TransactionFlowTest extends TestCase
         $this->assertStringContainsString('application/pdf', $response->headers->get('content-type'));
     }
 
-    public function test_employee_can_edit_shipment_and_recalculate_stock(): void
+    public function test_employee_can_edit_shipment_details_without_changing_sale_items_or_stock(): void
     {
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.store'), [
@@ -1111,38 +1180,48 @@ class TransactionFlowTest extends TestCase
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.pengiriman.edit', $transaction))
             ->assertOk()
-            ->assertSee('Ubah penjualan')
+            ->assertSee('Ubah pengiriman')
+            ->assertSee($this->customer->nama_pelanggan)
+            ->assertDontSee('name="id_pelanggan"', false)
+            ->assertSee('Alamat')
+            ->assertSee('Nomor handphone')
+            ->assertDontSee('Rincian barang')
             ->assertSee($transaction->id_pengiriman);
+
+        $otherCustomer = Pelanggan::query()->create([
+            'id_pelanggan' => 'PLG0002',
+            'nama_pelanggan' => 'Pelanggan Lain',
+        ]);
 
         $this->actingAs($this->employee, 'employee')
             ->put(route('employee.pengiriman.update', $transaction), [
-                'id_pelanggan' => $this->customer->id_pelanggan,
+                'id_pelanggan' => $otherCustomer->id_pelanggan,
                 'tanggal' => today()->toDateString(),
-                'items' => [[
-                    'id_persediaan' => $this->product->id_persediaan,
-                    'jumlah_barang' => 3,
-                    'harga_satuan' => 80000,
-                ]],
+                'alamat_pengiriman' => 'Jl. Mawar No. 10',
+                'telepon_penerima' => '081234567890',
             ])
             ->assertRedirect(route('employee.pengiriman.index'))
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('detail_penjualan', [
             'id_penjualan' => $transaction->id_penjualan,
-            'jumlah_barang' => 3,
-            'harga_satuan' => 80000,
+            'jumlah_barang' => 2,
+            'harga_satuan' => 75000,
         ]);
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
-            'stok' => 2,
+            'stok' => 3,
         ]);
         $this->assertDatabaseHas('penjualan', [
             'id_penjualan' => $transaction->id_penjualan,
             'id_pengiriman' => $transaction->id_pengiriman,
+            'id_pelanggan' => $this->customer->id_pelanggan,
+            'alamat_pengiriman' => 'Jl. Mawar No. 10',
+            'telepon_penerima' => '081234567890',
         ]);
     }
 
-    public function test_failed_shipment_edit_keeps_original_details_and_stock(): void
+    public function test_shipment_edit_requires_valid_contact_details(): void
     {
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.store'), [
@@ -1160,15 +1239,11 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->put(route('employee.pengiriman.update', $transaction), [
-                'id_pelanggan' => $this->customer->id_pelanggan,
                 'tanggal' => today()->toDateString(),
-                'items' => [[
-                    'id_persediaan' => $this->product->id_persediaan,
-                    'jumlah_barang' => 6,
-                    'harga_satuan' => 80000,
-                ]],
+                'alamat_pengiriman' => '',
+                'telepon_penerima' => '',
             ])
-            ->assertSessionHasErrors('items');
+            ->assertSessionHasErrors(['alamat_pengiriman', 'telepon_penerima']);
 
         $this->assertDatabaseHas('detail_penjualan', [
             'id_penjualan' => $transaction->id_penjualan,
@@ -1247,6 +1322,10 @@ class TransactionFlowTest extends TestCase
             ->assertDontSee('Rp60.000')
             ->assertSee('Keranjang')
             ->assertDontSee('Pilih pelanggan')
+            ->assertSee('Metode pembayaran')
+            ->assertSee('value="qris"', false)
+            ->assertSee('value="store_cash"', false)
+            ->assertSee('Cash')
             ->assertSee('Nama pelanggan')
             ->assertSee('Dikirim atau tidak')
             ->assertSee('Alamat pengiriman')
@@ -1259,6 +1338,7 @@ class TransactionFlowTest extends TestCase
 
         $response = $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
@@ -1292,6 +1372,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
@@ -1336,6 +1417,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',
@@ -1365,6 +1447,7 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.cashier.store'), [
+                'metode_pembayaran' => 'qris',
                 'dikirim' => 'ya',
                 'pelanggan_baru' => [
                     'nama_pelanggan' => 'Pelanggan Kasir',

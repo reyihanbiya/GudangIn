@@ -142,6 +142,8 @@ class PenjualanPaymentSettlementService
                 'id_pegawai' => $payment->id_pegawai,
                 'tanggal' => $payment->tanggal,
                 'dikirim' => $payment->dikirim,
+                'metode_pembayaran' => 'qris',
+                'status_pembayaran' => 'TERBAYAR',
             ]);
 
             foreach ($payment->items as $item) {

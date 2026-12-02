@@ -33,12 +33,14 @@ class Penjualan extends Model
         'longitude_pengiriman',
         'biaya_pengiriman',
         'id_kurir',
+        'surat_jalan_dicetak_at',
     ];
 
     protected function casts(): array
     {
         return [
             'dikirim' => 'boolean',
+            'surat_jalan_dicetak_at' => 'datetime',
         ];
     }
 
