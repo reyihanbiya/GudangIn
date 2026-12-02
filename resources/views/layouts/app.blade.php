@@ -25,6 +25,275 @@
         <link rel="stylesheet" href="{{ asset('css/material-calculator.css') }}">
         @livewireStyles
     @endif
+
+    <style>
+        .cashier-layout {
+            transition: grid-template-columns .24s ease;
+        }
+
+        .cashier-layout.sidebar-collapsed {
+            grid-template-columns: 72px minmax(0, 1fr);
+        }
+
+        .cashier-sidebar {
+            overflow-x: hidden;
+        }
+
+        .cashier-sidebar-header {
+            width: 100%;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 28px;
+        }
+
+        .cashier-sidebar .brand {
+            min-width: 0;
+            padding: 0 3px;
+        }
+
+        .cashier-nav a {
+            transition: color .16s ease, background-color .16s ease, width .24s ease, font-size .2s ease, gap .24s ease, padding .24s ease;
+        }
+
+        .cashier-sidebar-toggle {
+            width: 24px;
+            height: 24px;
+            flex: 0 0 24px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            color: #80634d;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .cashier-sidebar-toggle svg {
+            width: 16px;
+            height: 16px;
+            transition: transform .24s ease;
+        }
+
+        .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar-toggle svg {
+            transform: rotate(180deg);
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar {
+            align-items: center;
+            padding-right: 7px;
+            padding-left: 7px;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar-header {
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: 24px;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar .brand {
+            flex: 0 0 auto;
+            padding: 0;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar .brand > span,
+        .cashier-layout.sidebar-collapsed .cashier-nav-label,
+        .cashier-layout.sidebar-collapsed .cashier-sidebar-user {
+            display: none;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-nav {
+            width: 100%;
+            align-items: center;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-nav a {
+            position: relative;
+            width: 48px;
+            justify-content: center;
+            gap: 0;
+            padding: 0;
+            font-size: 0;
+            transition: color .16s ease, background-color .16s ease, font-size .2s ease, gap .24s ease;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-nav a .cashier-nav-icon {
+            order: 0;
+            margin-left: 0;
+            font-size: 11px;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar-toggle {
+            width: 20px;
+            height: 20px;
+            flex-basis: 20px;
+        }
+
+        .cashier-layout.sidebar-collapsed .payment-notification-badge {
+            position: absolute;
+            top: -3px;
+            right: -3px;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar-bottom {
+            width: 100%;
+            align-items: center;
+            padding-right: 0;
+            padding-left: 0;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-sidebar-bottom form {
+            width: 100%;
+        }
+
+        .cashier-layout.sidebar-collapsed .cashier-logout {
+            width: 100%;
+            text-align: center;
+        }
+
+        @media (max-width: 800px) {
+            .cashier-layout.sidebar-collapsed {
+                grid-template-columns: 68px minmax(0, 1fr);
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) {
+                grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar {
+                align-items: stretch;
+                padding: 22px 14px 18px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar .brand {
+                padding: 0 3px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar .brand > span,
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav-label {
+                display: block;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav a,
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav a.active {
+                width: auto;
+                justify-content: flex-start;
+                gap: 12px;
+                padding: 0 10px;
+                font-size: 12px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar-user {
+                display: block;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-logout {
+                width: auto;
+                overflow: visible;
+                font-size: 12px;
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .cashier-layout,
+            .cashier-layout.sidebar-collapsed {
+                grid-template-columns: 1fr;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-sidebar {
+                padding: 8px 10px;
+            }
+
+            .cashier-sidebar-header,
+            .cashier-layout.sidebar-collapsed .cashier-sidebar-header {
+                width: auto;
+                flex: 0 0 auto;
+                justify-content: flex-start;
+                gap: 4px;
+                margin: 0;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-sidebar .brand > span {
+                display: none;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar .brand > span {
+                display: inline;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar {
+                align-items: center;
+                padding: 8px 10px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar .brand {
+                padding: 0;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav-label,
+            .cashier-layout:not(.sidebar-collapsed) .cashier-sidebar-user {
+                display: none;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-nav a {
+                width: 36px;
+                min-height: 34px;
+                flex: 0 0 36px;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-nav {
+                width: auto;
+                min-width: 0;
+                flex: 1;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-nav a .cashier-nav-icon {
+                width: 16px;
+                height: 16px;
+                flex-basis: 16px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav a {
+                width: auto;
+                min-height: 34px;
+                flex: 0 0 auto;
+                gap: 5px;
+                padding: 0 7px;
+                font-size: 10px;
+                white-space: nowrap;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-nav a .cashier-nav-icon {
+                width: 16px;
+                height: 16px;
+                flex-basis: 16px;
+            }
+
+            .cashier-layout:not(.sidebar-collapsed) .cashier-logout {
+                width: auto;
+                overflow: hidden;
+                font-size: 10px;
+                text-align: center;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-sidebar-bottom {
+                width: auto;
+                flex: 0 0 auto;
+                margin: 0 0 0 auto;
+                padding: 0;
+                border: 0;
+            }
+
+            .cashier-layout.sidebar-collapsed .cashier-sidebar-bottom form,
+            .cashier-layout.sidebar-collapsed .cashier-logout {
+                width: auto;
+            }
+        }
+    </style>
 </head>
 
 @php
@@ -37,13 +306,26 @@
 
     @if ($isEmployee || $isOwner)
 
-        <main class="cashier-layout app-layout">
-            <aside class="cashier-sidebar">
+        <main class="cashier-layout app-layout sidebar-collapsed">
+            <aside class="cashier-sidebar" id="app-sidebar">
 
-                <a class="brand" href="{{ $isEmployee ? route('employee.dashboard') : route('owner.dashboard') }}">
-                    <img class="brand-mark" src="{{ asset('images/gudangin-mark.png') }}" alt="">
-                    <span>Gudang<span class="brand-highlight">In</span></span>
-                </a>
+                <div class="cashier-sidebar-header">
+                    <a class="brand" href="{{ $isEmployee ? route('employee.dashboard') : route('owner.dashboard') }}">
+                        <img class="brand-mark" src="{{ asset('images/gudangin-mark.png') }}" alt="">
+                        <span>Gudang<span class="brand-highlight">In</span></span>
+                    </a>
+                    <button
+                        class="cashier-sidebar-toggle"
+                        type="button"
+                        aria-label="Buka sidebar"
+                        aria-expanded="false"
+                        aria-controls="app-sidebar"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </button>
+                </div>
 
                 <p class="cashier-nav-label">Menu utama</p>
 
@@ -283,6 +565,41 @@
     @if (request()->routeIs('employee.penjualan.index', 'employee.kalkulator.*', 'owner.kalkulator.*', 'owner.material-coefficients.*'))
         @livewireScripts
     @endif
+
+    <script>
+        document.querySelectorAll('.cashier-layout').forEach((layout) => {
+            const toggle = layout.querySelector('.cashier-sidebar-toggle');
+            const sidebarStateKey = 'gudangin-sidebar-state';
+
+            if (!toggle) {
+                return;
+            }
+
+            const expanded = window.localStorage.getItem(sidebarStateKey) === 'expanded';
+            layout.classList.toggle('sidebar-collapsed', !expanded);
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Tutup sidebar' : 'Buka sidebar');
+
+            layout.querySelectorAll('.cashier-nav a').forEach((link) => {
+                const label = Array.from(link.childNodes)
+                    .filter((node) => node.nodeType === Node.TEXT_NODE)
+                    .map((node) => node.textContent.trim())
+                    .filter(Boolean)
+                    .join(' ');
+
+                if (label) {
+                    link.title = label;
+                }
+            });
+
+            toggle.addEventListener('click', () => {
+                const collapsed = layout.classList.toggle('sidebar-collapsed');
+                toggle.setAttribute('aria-expanded', String(!collapsed));
+                toggle.setAttribute('aria-label', collapsed ? 'Buka sidebar' : 'Tutup sidebar');
+                window.localStorage.setItem(sidebarStateKey, collapsed ? 'collapsed' : 'expanded');
+            });
+        });
+    </script>
 
     @stack('scripts')
 

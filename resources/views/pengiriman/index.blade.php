@@ -49,7 +49,11 @@
                             <td>{{ $transaction->id_penjualan }}</td>
                             <td>{{ $transaction->pelanggan?->nama_pelanggan ?? '—' }}</td>
                             <td>
-                                <span class="status-badge" data-delivery-status>
+                                <span
+                                    class="status-badge {{ $transaction->surat_jalan_dicetak_at ? 'status-success' : '' }}"
+                                    style="{{ $transaction->surat_jalan_dicetak_at ? 'color:#1f6b3a;background:#dff3e5' : '' }}"
+                                    data-delivery-status
+                                >
                                     {{ $transaction->surat_jalan_dicetak_at ? 'Sudah dikirim' : 'Siap dikirim' }}
                                 </span>
                             </td>
@@ -145,7 +149,11 @@
                     downloadLink.click();
                     downloadLink.remove();
                     window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
-                    form.closest('tr').querySelector('[data-delivery-status]').textContent = 'Sudah dikirim';
+                    const statusBadge = form.closest('tr').querySelector('[data-delivery-status]');
+                    statusBadge.textContent = 'Sudah dikirim';
+                    statusBadge.classList.add('status-success');
+                    statusBadge.style.color = '#1f6b3a';
+                    statusBadge.style.backgroundColor = '#dff3e5';
                 } catch (error) {
                     window.alert(error.message || 'Gagal mencetak surat jalan. Silakan coba lagi.');
                 } finally {

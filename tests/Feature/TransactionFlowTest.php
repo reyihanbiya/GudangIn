@@ -844,6 +844,8 @@ class TransactionFlowTest extends TestCase
             ->get(route('employee.pengiriman.index'))
             ->assertOk()
             ->assertSee('Sudah dikirim')
+            ->assertSee('class="status-badge status-success"', false)
+            ->assertSee('color:#1f6b3a;background:#dff3e5', false)
             ->assertDontSee('Siap dikirim');
     }
 
