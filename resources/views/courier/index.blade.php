@@ -21,10 +21,11 @@
     @forelse ($orders as $order)
         @php
             $isAssigned = $order->id_kurir === $courier->id_pegawai;
+            $isOnlineOrder = $order->payments->isNotEmpty();
             $nextStatuses = match ($order->status_pengiriman) {
                 'DIPROSES' => ['DISIAPKAN', 'DALAM_PENGIRIMAN'],
-                'DISIAPKAN' => ['DALAM_PENGIRIMAN'],
-                'DALAM_PENGIRIMAN' => ['SELESAI'],
+                'DISIAPKAN' => $isOnlineOrder ? [] : ['DALAM_PENGIRIMAN'],
+                'DALAM_PENGIRIMAN' => $isOnlineOrder ? [] : ['SELESAI'],
                 default => [],
             };
         @endphp
@@ -35,6 +36,9 @@
             </div>
             <p>{{ $order->alamat_pengiriman ?: $order->pelanggan->alamat }}</p>
             <p>{{ $order->telepon_penerima ?: $order->pelanggan->no_hp }}</p>
+            @if ($isOnlineOrder && $order->status_pengiriman === 'DISIAPKAN')
+                <p class="muted">Menunggu surat jalan dicetak dari menu Pengiriman.</p>
+            @endif
             @if ($order->latitude_pengiriman !== null && $order->longitude_pengiriman !== null)
                 <a class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ $order->latitude_pengiriman }},{{ $order->longitude_pengiriman }}">Navigasi ke pelanggan</a>
             @endif

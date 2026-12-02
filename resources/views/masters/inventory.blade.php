@@ -26,18 +26,26 @@
             <strong>{{ number_format($totalItems, 0, ',', '.') }}</strong>
             <span>Jenis barang terdaftar</span>
         </article>
-        <article class="inventory-stat-card inventory-stat-warning">
+        <a
+            class="inventory-stat-card inventory-stat-link inventory-stat-warning {{ $stockStatus === 'empty' ? 'active' : '' }}"
+            href="{{ route('employee.persediaan.index', array_filter(['search' => $search, 'category' => $category, 'stock_status' => 'empty'], fn ($value) => $value !== null && $value !== '')) }}"
+            @if ($stockStatus === 'empty') aria-current="page" @endif
+        >
             <span class="inventory-stat-icon" aria-hidden="true">!</span>
             <p>Stok habis</p>
             <strong>{{ number_format($outOfStockItems, 0, ',', '.') }}</strong>
-            <span>Barang yang perlu diisi ulang</span>
-        </article>
-        <article class="inventory-stat-card">
-            <span class="inventory-stat-icon" aria-hidden="true">◇</span>
-            <p>Jenis satuan</p>
-            <strong>{{ number_format($unitTypes, 0, ',', '.') }}</strong>
-            <span>Satuan berbeda digunakan</span>
-        </article>
+            <span>Lihat barang yang stoknya habis</span>
+        </a>
+        <a
+            class="inventory-stat-card inventory-stat-link {{ $stockStatus === 'low' ? 'active' : '' }}"
+            href="{{ route('employee.persediaan.index', array_filter(['search' => $search, 'category' => $category, 'stock_status' => 'low'], fn ($value) => $value !== null && $value !== '')) }}"
+            @if ($stockStatus === 'low') aria-current="page" @endif
+        >
+            <span class="inventory-stat-icon" aria-hidden="true">↓</span>
+            <p>Stok menipis</p>
+            <strong>{{ number_format($lowStockItems, 0, ',', '.') }}</strong>
+            <span>Lihat barang di bawah stok minimum</span>
+        </a>
     </section>
 
     <section class="table-panel inventory-panel">
@@ -46,19 +54,22 @@
             @if ($category)
                 <input type="hidden" name="category" value="{{ $category }}">
             @endif
+            @if ($stockStatus)
+                <input type="hidden" name="stock_status" value="{{ $stockStatus }}">
+            @endif
             <input id="search" name="search" type="search" value="{{ $search }}" placeholder="Cari nama atau kode barang...">
             <button class="button button-secondary" type="submit">Cari</button>
-            @if ($search || $category)
+            @if ($search || $category || $stockStatus)
                 <a class="text-link" href="{{ route('employee.persediaan.index') }}">Reset</a>
             @endif
         </form>
 
         <nav class="inventory-categories" aria-label="Filter kategori barang">
-            <a class="inventory-category-button {{ $category ? '' : 'active' }}" href="{{ route('employee.persediaan.index', array_filter(['search' => $search])) }}">Semua</a>
+            <a class="inventory-category-button {{ $category ? '' : 'active' }}" href="{{ route('employee.persediaan.index', array_filter(['search' => $search, 'stock_status' => $stockStatus])) }}">Semua</a>
             @foreach ($categories as $itemCategory)
                 <a
                     class="inventory-category-button {{ $category === $itemCategory ? 'active' : '' }}"
-                    href="{{ route('employee.persediaan.index', array_filter(['search' => $search, 'category' => $itemCategory])) }}"
+                    href="{{ route('employee.persediaan.index', array_filter(['search' => $search, 'category' => $itemCategory, 'stock_status' => $stockStatus])) }}"
                     @if ($category === $itemCategory) aria-current="true" @endif
                 >{{ $itemCategory }}</a>
             @endforeach
@@ -88,6 +99,8 @@
                             <td>
                                 @if ((float) $row->stok <= 0)
                                     <span class="inventory-status inventory-status-empty">Habis</span>
+                                @elseif ((float) $row->stok_minimum > 0 && (float) $row->stok < (float) $row->stok_minimum)
+                                    <span class="inventory-status inventory-status-menipis">Menipis</span>
                                 @else
                                     <span class="inventory-status inventory-status-available">Tersedia</span>
                                 @endif
@@ -102,7 +115,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td class="empty-cell" colspan="7">Belum ada barang yang cocok dengan pencarian.</td></tr>
+                        <tr><td class="empty-cell" colspan="7">Belum ada barang yang cocok dengan filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>

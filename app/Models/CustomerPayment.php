@@ -54,8 +54,33 @@ class CustomerPayment extends Model
     public function scopeNeedsOnlineOrderNotification(Builder $query): Builder
     {
         return $query
-            ->activeOnlineOrders()
-            ->whereIn('status', ['AWAITING_PAYMENT', 'AWAITING_VERIFICATION', 'PENDING', 'REJECTED']);
+            ->where(function (Builder $payments): void {
+                $payments->where(function (Builder $activePayments): void {
+                    $activePayments->activeOnlineOrders()
+                        ->where(function (Builder $activePayments): void {
+                            $activePayments->whereIn('status', ['AWAITING_PAYMENT', 'AWAITING_VERIFICATION', 'PENDING', 'REJECTED'])
+                                ->orWhere(function (Builder $paidPayments): void {
+                                    $paidPayments->where('status', 'PAID')
+                                        ->whereHas('penjualan', function (Builder $sales): void {
+                                            $sales->where('jenis_pengiriman', 'pengiriman')
+                                                ->where('status_pengiriman', 'DIPROSES');
+                                        });
+                                });
+                        });
+                })->orWhere(function (Builder $codPayments): void {
+                    $codPayments->needsCodSettlement();
+                });
+            });
+    }
+
+    public function scopeNeedsCodSettlement(Builder $query): Builder
+    {
+        return $query
+            ->where('method', 'cod')
+            ->where('status', 'PENDING')
+            ->whereHas('penjualan', function (Builder $sales): void {
+                $sales->where('status_pengiriman', 'SELESAI');
+            });
     }
 
     public function events(): HasMany

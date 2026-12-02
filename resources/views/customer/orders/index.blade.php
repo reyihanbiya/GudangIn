@@ -34,6 +34,9 @@
     @if (session('success'))
         <div class="customer-alert success orders-received-notice" role="status">{{ session('success') }}</div>
     @endif
+    @if ($errors->any())
+        <div class="customer-alert error" role="alert">{{ $errors->first() }}</div>
+    @endif
 
     <div class="order-stages" role="group" aria-label="Filter pesanan berdasarkan status">
         <button class="order-stage" type="button" data-order-filter="processing" aria-label="Diproses, {{ $stageCounts->get('processing', 0) }} pesanan" aria-controls="orders-list" aria-pressed="false" @disabled($sales->isEmpty())>
@@ -111,7 +114,7 @@
                                 @if ($canConfirmReceived)
                                     <form method="POST" action="{{ route('customer.orders.received', $sale) }}">
                                         @csrf
-                                        <button class="order-received-button" type="submit">Diterima</button>
+                                        <button class="order-received-button" type="submit">Pesanan diterima</button>
                                     </form>
                                 @endif
                             </div>
