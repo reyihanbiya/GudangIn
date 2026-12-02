@@ -1,7 +1,5 @@
 @extends('layouts.app')
 
-@section('title', (isset($transaction) ? 'Ubah penjualan' : 'Buat '.$type).' | GudangIn')
-
 @php
 
     $transaction = $transaction ?? null;
@@ -9,6 +7,8 @@
     $ocrPrefill = $ocrPrefill ?? [];
 
     $isEditing = $transaction !== null;
+
+    $isDeliveryEdit = $isEditing && $type === 'Penjualan';
 
     $partyField = $type === 'Penjualan' ? 'id_pelanggan' : 'id_supplier';
 
@@ -45,6 +45,8 @@
 
 @endphp
 
+@section('title', ($isDeliveryEdit ? 'Ubah pengiriman' : ($isEditing ? 'Ubah '.strtolower($type) : 'Buat '.$type)).' | GudangIn')
+
 @section('content')
 
     <section class="page-heading">
@@ -53,11 +55,15 @@
 
             <p class="eyebrow">Transaksi</p>
 
-            <h1>{{ $isEditing ? 'Ubah '.strtolower($type) : 'Buat '.strtolower($type) }}</h1>
+            <h1>{{ $isDeliveryEdit ? 'Ubah pengiriman' : ($isEditing ? 'Ubah '.strtolower($type) : 'Buat '.strtolower($type)) }}</h1>
             <p class="lead">
                 @if ($isEditing)
-                    Transaksi {{ $transaction->id_penjualan ?? $transaction->id_pembelian }}.
-                    Stok akan diperbarui sesuai perubahan yang disimpan.
+                    @if ($isDeliveryEdit)
+                        Perbarui data pengiriman untuk transaksi {{ $transaction->id_penjualan }}.
+                    @else
+                        Transaksi {{ $transaction->id_penjualan ?? $transaction->id_pembelian }}.
+                        Stok akan diperbarui sesuai perubahan yang disimpan.
+                    @endif
                 @else
                     Isi rincian dengan benar.
                     {{ $type === 'Pembelian' ? 'Stok akan bertambah setelah pembelian dikonfirmasi diterima.' : 'Stok akan berkurang otomatis saat penjualan disimpan.' }}
@@ -92,23 +98,33 @@
 
                 <div>
 
-                    <label for="{{ $partyField }}">{{ $partyLabel }}</label>
+                    @if ($isDeliveryEdit)
+                        <label for="delivery-customer-name">Pelanggan</label>
+                        <input
+                            id="delivery-customer-name"
+                            type="text"
+                            value="{{ $transaction->pelanggan?->nama_pelanggan ?? '—' }}"
+                            readonly
+                        >
+                    @else
+                        <label for="{{ $partyField }}">{{ $partyLabel }}</label>
 
-                    <select id="{{ $partyField }}" name="{{ $partyField }}" required>
+                        <select id="{{ $partyField }}" name="{{ $partyField }}" required>
 
-                        <option value="">Pilih {{ strtolower($partyLabel) }}</option>
+                            <option value="">Pilih {{ strtolower($partyLabel) }}</option>
 
-                        @foreach ($counterparts as $counterpart)
+                            @foreach ($counterparts as $counterpart)
 
-                            <option value="{{ $counterpart->getKey() }}" @selected((string) $selectedPartyId === (string) $counterpart->getKey())>
+                                <option value="{{ $counterpart->getKey() }}" @selected((string) $selectedPartyId === (string) $counterpart->getKey())>
 
-                                {{ $counterpart->{$partyName} }}
+                                    {{ $counterpart->{$partyName} }}
 
-                            </option>
+                                </option>
 
-                        @endforeach
+                            @endforeach
 
-                    </select>
+                        </select>
+                    @endif
 
                 </div>
 
@@ -121,6 +137,33 @@
                 </div>
 
             </div>
+
+            @if ($isDeliveryEdit)
+                <div class="transaction-meta">
+                    <div>
+                        <label for="alamat_pengiriman">Alamat</label>
+                        <input
+                            id="alamat_pengiriman"
+                            name="alamat_pengiriman"
+                            type="text"
+                            maxlength="500"
+                            value="{{ old('alamat_pengiriman', $transaction->alamat_pengiriman ?? $transaction->pelanggan?->alamat) }}"
+                            required
+                        >
+                    </div>
+                    <div>
+                        <label for="telepon_penerima">Nomor handphone</label>
+                        <input
+                            id="telepon_penerima"
+                            name="telepon_penerima"
+                            type="tel"
+                            maxlength="20"
+                            value="{{ old('telepon_penerima', $transaction->telepon_penerima ?? $transaction->pelanggan?->no_hp) }}"
+                            required
+                        >
+                    </div>
+                </div>
+            @endif
 
             @if ($type === 'Pembelian')
                 @if (($restockRecommendations ?? collect())->isNotEmpty())
@@ -187,6 +230,7 @@
 
             @endif
 
+            @if (! $isDeliveryEdit)
             <div class="line-heading">
 
                 <div>
@@ -337,6 +381,7 @@
                 </div>
 
             </template>
+            @endif
 
             <div class="form-actions">
 
@@ -374,6 +419,8 @@
             const template = document.getElementById('transaction-line-template');
 
             const addButton = document.getElementById('add-transaction-line');
+
+            if (!list || !template || !addButton) return;
 
             let nextIndex = Number(list.dataset.nextIndex);
 

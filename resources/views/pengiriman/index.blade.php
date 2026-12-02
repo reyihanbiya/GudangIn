@@ -36,7 +36,9 @@
                         <th>ID Pengiriman</th>
                         <th>ID Transaksi</th>
                         <th>Pelanggan</th>
-                        <th class="actions-heading">Aksi</th>
+                        <th>Status</th>
+                        <th style="width:110px;text-align:center">Surat Jalan</th>
+                        <th class="actions-heading" style="width:110px;min-width:100px;text-align:center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -46,34 +48,64 @@
                             <td>{{ $transaction->id_pengiriman ?? '—' }}</td>
                             <td>{{ $transaction->id_penjualan }}</td>
                             <td>{{ $transaction->pelanggan?->nama_pelanggan ?? '—' }}</td>
-                            <td class="row-actions">
-                                <a class="text-button" href="{{ route('employee.penjualan.delivery-note.preview', $transaction) }}" target="_blank">Lihat PDF</a>
-                                <a class="text-button" href="{{ route('employee.penjualan.delivery-note', $transaction) }}">Ekspor PDF</a>
-                                <a class="action-icon action-print" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:7px;background:transparent;color:#764c2d;text-decoration:none" href="{{ route('employee.pengiriman.pdf', $transaction) }}" target="_blank" aria-label="Cetak surat jalan" title="Cetak surat jalan">
-                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#764c2d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
-                                        <path d="M6 14h12v7H6zM18 12h.01" />
-                                    </svg>
-                                </a>
-                                <a class="action-icon action-edit" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:7px;background:transparent;color:#23824a;text-decoration:none" href="{{ route('employee.pengiriman.edit', $transaction) }}" aria-label="Ubah transaksi" title="Ubah transaksi">
-                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#23824a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z" />
-                                    </svg>
-                                </a>
-                                <form method="POST" action="{{ route('employee.pengiriman.destroy', $transaction) }}" onsubmit="return confirm('Hapus transaksi ini? Stok barang akan dikembalikan.')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="action-icon action-delete" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:7px;background:transparent;color:#a13d31;cursor:pointer" type="submit" aria-label="Hapus transaksi" title="Hapus transaksi">
-                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a13d31" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6M14 11v6" />
+                            <td>
+                                <span class="status-badge" data-delivery-status>
+                                    {{ $transaction->surat_jalan_dicetak_at ? 'Sudah dikirim' : 'Siap dikirim' }}
+                                </span>
+                            </td>
+                            <td style="width:110px">
+                                <div class="row-actions" style="justify-content:center;gap:8px">
+                                    <a
+                                        class="action-icon action-view"
+                                        style="color:#315f8a"
+                                        href="{{ route('employee.penjualan.delivery-note.preview', $transaction) }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        aria-label="Lihat surat jalan"
+                                        title="Lihat surat jalan"
+                                    >
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                                            <circle cx="12" cy="12" r="2.5"/>
                                         </svg>
-                                    </button>
-                                </form>
+                                    </a>
+                                    <form
+                                        method="POST"
+                                        action="{{ route('employee.pengiriman.print', $transaction) }}"
+                                        data-delivery-note-print
+                                        data-delivery-note-id="{{ $transaction->id_pengiriman ?: $transaction->id_penjualan }}"
+                                    >
+                                        @csrf
+                                        <button class="action-icon action-print" style="color:#764c2d" type="submit" aria-label="Unduh surat jalan" title="Unduh surat jalan">
+                                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v3h14v-3"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                            <td style="width:110px">
+                                <div class="row-actions" style="justify-content:center;gap:8px">
+                                    <a class="action-icon action-edit" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:7px;background:transparent;color:#23824a;text-decoration:none" href="{{ route('employee.pengiriman.edit', $transaction) }}" aria-label="Ubah transaksi" title="Ubah transaksi">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#23824a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z" />
+                                        </svg>
+                                    </a>
+                                    <form method="POST" action="{{ route('employee.pengiriman.destroy', $transaction) }}" onsubmit="return confirm('Hapus transaksi ini? Stok barang akan dikembalikan.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="action-icon action-delete" style="width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:7px;background:transparent;color:#a13d31;cursor:pointer" type="submit" aria-label="Hapus transaksi" title="Hapus transaksi">
+                                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a13d31" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M3 6h18M8 6V4h8v2m-11 0 1 15h12l1-15M10 11v6M14 11v6" />
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td class="empty-cell" colspan="5">Belum ada transaksi untuk dikirim.</td>
+                            <td class="empty-cell" colspan="7">Belum ada transaksi untuk dikirim.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -82,3 +114,44 @@
         <div class="pagination-wrap">{{ $transactions->links() }}</div>
     </section>
 @endsection
+
+@push('scripts')
+    <script>
+        document.querySelectorAll('[data-delivery-note-print]').forEach((form) => {
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const button = form.querySelector('button[type="submit"]');
+                button.disabled = true;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/pdf' },
+                    });
+                    const contentType = response.headers.get('content-type') || '';
+
+                    if (!response.ok || !contentType.includes('application/pdf')) {
+                        throw new Error('Gagal membuat surat jalan.');
+                    }
+
+                    const pdfUrl = URL.createObjectURL(await response.blob());
+                    const downloadLink = document.createElement('a');
+                    downloadLink.href = pdfUrl;
+                    downloadLink.download = `surat-jalan-${form.dataset.deliveryNoteId}.pdf`;
+                    document.body.append(downloadLink);
+                    downloadLink.click();
+                    downloadLink.remove();
+                    window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+                    form.closest('tr').querySelector('[data-delivery-status]').textContent = 'Sudah dikirim';
+                } catch (error) {
+                    window.alert(error.message || 'Gagal mencetak surat jalan. Silakan coba lagi.');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        });
+    </script>
+@endpush

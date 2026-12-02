@@ -149,6 +149,103 @@
     font-weight: 700;
 }
 
+.cashier-payment-method {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+}
+
+.cashier-payment-method legend {
+    margin-bottom: 7px;
+    color: #51473e;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.cashier-payment-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.cashier-payment-option {
+    min-width: 0;
+    display: block;
+    cursor: pointer;
+}
+
+.cashier-payment-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.cashier-payment-option-card {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border: 1px solid #e8dfd7;
+    border-radius: 8px;
+    color: #51473e;
+    background: #fff;
+    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.cashier-payment-option input:checked + .cashier-payment-option-card {
+    border-color: #9a6a43;
+    background: #fbf7f2;
+    box-shadow: inset 0 0 0 1px #9a6a43;
+}
+
+.cashier-payment-option input:focus-visible + .cashier-payment-option-card {
+    outline: 2px solid #9a6a43;
+    outline-offset: 2px;
+}
+
+.cashier-payment-icon {
+    width: 29px;
+    height: 29px;
+    flex: 0 0 29px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    color: #805333;
+    background: #f4ece5;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.cashier-payment-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.cashier-payment-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cashier-payment-copy strong {
+    color: #51473e;
+    font-size: 10px;
+    line-height: 1.2;
+}
+
+.cashier-payment-copy small {
+    overflow: hidden;
+    color: #8a8077;
+    font-size: 8px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 @media (max-width: 480px) {
     .cashier-new-customer-fields {
         padding: 10px;

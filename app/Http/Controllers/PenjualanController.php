@@ -122,20 +122,14 @@ class PenjualanController extends Controller
 
     public function edit(Penjualan $penjualan): View
     {
-        $penjualan->load('detailPenjualan');
+        $penjualan->load('pelanggan');
 
         return view('transactions.form', [
             'type' => 'Penjualan',
             'action' => route('employee.pengiriman.update', $penjualan),
             'method' => 'PUT',
             'transaction' => $penjualan,
-            'transactionItems' => $penjualan->detailPenjualan->map(fn (DetailPenjualan $detail): array => [
-                'id_persediaan' => $detail->id_persediaan,
-                'jumlah_barang' => $detail->jumlah_barang,
-                'harga_satuan' => $detail->harga_satuan,
-            ])->all(),
             'counterparts' => Pelanggan::query()->orderBy('nama_pelanggan')->get(),
-            'products' => Persediaan::query()->orderBy('nama_barang')->get(),
             'date' => today()->toDateString(),
             'showStatus' => false,
         ]);
@@ -150,6 +144,44 @@ class PenjualanController extends Controller
     {
         $data = $this->validateTransaction($request, 'harga_satuan', true);
         $employee = Auth::guard('employee')->user();
+
+        if ($data['metode_pembayaran'] === 'store_cash') {
+            $transaction = DB::transaction(function () use ($data, $employee): Penjualan {
+                $customer = Pelanggan::query()->create([
+                    'id_pelanggan' => CodeGeneratorService::generate('pelanggan'),
+                    'nama_pelanggan' => $data['pelanggan_baru']['nama_pelanggan'],
+                    'no_hp' => $data['pelanggan_baru']['no_hp'] ?? null,
+                    'alamat' => $data['pelanggan_baru']['alamat'] ?? null,
+                ]);
+                $isDelivery = $data['dikirim'] === 'ya';
+
+                $transaction = Penjualan::query()->create([
+                    'id_penjualan' => CodeGeneratorService::generate(
+                        'penjualan',
+                        \Illuminate\Support\Carbon::parse($data['tanggal'])->format('ym')
+                    ),
+                    'id_pengiriman' => CodeGeneratorService::generate('pengiriman'),
+                    'id_pelanggan' => $customer->id_pelanggan,
+                    'id_pegawai' => $employee->id_pegawai,
+                    'tanggal' => $data['tanggal'],
+                    'dikirim' => $isDelivery,
+                    'metode_pembayaran' => 'store_cash',
+                    'status_pembayaran' => 'TERBAYAR',
+                    'nama_penerima' => $customer->nama_pelanggan,
+                    'telepon_penerima' => $customer->no_hp,
+                    'alamat_pengiriman' => $isDelivery ? $customer->alamat : null,
+                ]);
+
+                $this->createSaleDetails($transaction, $data['items'], true);
+
+                return $transaction;
+            });
+
+            return redirect()
+                ->route('employee.penjualan.show', $transaction)
+                ->with('status', 'Pembayaran cash berhasil dicatat.');
+        }
+
         $simulation = (bool) config('services.xendit.simulation');
 
         try {
@@ -204,7 +236,7 @@ class PenjualanController extends Controller
 
                 $amount = round($amount, 2);
 
-                if ($amount < 1 || $amount > 10000000) {
+                if ($data['metode_pembayaran'] === 'qris' && ($amount < 1 || $amount > 10000000)) {
                     throw ValidationException::withMessages([
                         'items' => 'Total pembayaran QRIS harus antara Rp1 dan Rp10.000.000.',
                     ]);
@@ -345,7 +377,11 @@ class PenjualanController extends Controller
 
     public function update(Request $request, Penjualan $penjualan): RedirectResponse
     {
-        $data = $this->validateTransaction($request, 'harga_satuan');
+        $data = $request->validate([
+            'tanggal' => ['required', 'date'],
+            'alamat_pengiriman' => ['required', 'string', 'max:500'],
+            'telepon_penerima' => ['required', 'string', 'max:20'],
+        ]);
 
         DB::transaction(function () use ($data, $penjualan): void {
             $transaction = Penjualan::query()
@@ -353,19 +389,15 @@ class PenjualanController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->restoreInventory($transaction);
-            $transaction->detailPenjualan()->delete();
-
             $transaction->update([
-                'id_pelanggan' => $data['id_pelanggan'],
                 'tanggal' => $data['tanggal'],
+                'alamat_pengiriman' => $data['alamat_pengiriman'],
+                'telepon_penerima' => $data['telepon_penerima'],
             ]);
-
-            $this->createSaleDetails($transaction, $data['items']);
         });
 
         return redirect()->route('employee.pengiriman.index')
-            ->with('status', 'Transaksi berhasil diperbarui dan stok disesuaikan.');
+            ->with('status', 'Data pengiriman berhasil diperbarui.');
     }
 
     public function destroy(Penjualan $penjualan): RedirectResponse
@@ -407,7 +439,7 @@ class PenjualanController extends Controller
     }
 
 
-    private function createSaleDetails(Penjualan $transaction, array $items): void
+    private function createSaleDetails(Penjualan $transaction, array $items, bool $useInventoryPrice = false): void
     {
         foreach ($items as $item) {
             $inventory = Persediaan::query()
@@ -421,7 +453,7 @@ class PenjualanController extends Controller
                 ]);
             }
 
-            $unitPrice = $item['harga_satuan'];
+            $unitPrice = $useInventoryPrice ? $inventory->harga_jual : $item['harga_satuan'];
 
             if ($unitPrice === null || (float) $unitPrice <= 0) {
                 throw ValidationException::withMessages([
@@ -465,6 +497,7 @@ class PenjualanController extends Controller
         $validator = Validator::make($request->all(), [
             'id_pelanggan' => ['nullable', 'string', 'exists:pelanggan,id_pelanggan'],
             'dikirim' => $isCashier ? ['required', 'in:ya,tidak'] : ['sometimes', 'in:ya,tidak'],
+            'metode_pembayaran' => $isCashier ? ['required', 'in:qris,store_cash'] : ['sometimes', 'in:qris,store_cash'],
             'pelanggan_baru.nama_pelanggan' => ['nullable', 'string', 'max:100'],
             'pelanggan_baru.no_hp' => ['nullable', 'string', 'max:20'],
             'pelanggan_baru.alamat' => $isCashier

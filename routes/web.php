@@ -58,6 +58,8 @@ Route::middleware('auth:employee')->prefix('employee')->name('employee.')->group
     Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
 
     Route::get('/pengiriman', [PengirimanController::class, 'index'])->name('pengiriman.index');
+    Route::post('/pengiriman/{penjualan}/surat-jalan/cetak', [PengirimanController::class, 'printDeliveryNote'])
+        ->name('pengiriman.print');
     Route::get('/pembayaran-pelanggan', [PaymentReviewController::class, 'index'])
         ->name('payments.index');
     Route::get('/pembayaran-pelanggan/{payment}/bukti', [PaymentReviewController::class, 'proof'])
