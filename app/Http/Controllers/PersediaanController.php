@@ -12,9 +12,6 @@ use Illuminate\View\View;
 
 class PersediaanController extends Controller
 {
-    // biar bisa nge push
-    private const LOW_STOCK_THRESHOLD = 15;
-
     private const INVENTORY_UNITS = [
         'pcs' => 'Pcs',
         'unit' => 'Unit',
@@ -47,12 +44,14 @@ class PersediaanController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:50'],
+            'stock_status' => ['nullable', Rule::in(['empty', 'low'])],
         ]);
         $search = $filters['search'] ?? null;
         $category = $filters['category'] ?? null;
+        $stockStatus = $filters['stock_status'] ?? null;
 
         $inventory = Persediaan::query()
-            ->select(['id_persediaan', 'nama_barang', 'kategori_barang', 'satuan', 'stok', 'harga_jual'])
+            ->select(['id_persediaan', 'nama_barang', 'kategori_barang', 'satuan', 'stok', 'stok_minimum', 'harga_jual'])
             ->when($search, function ($query, string $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('id_persediaan', 'like', "%{$search}%")
@@ -62,6 +61,11 @@ class PersediaanController extends Controller
                 });
             })
             ->when($category, fn ($query, string $category) => $query->where('kategori_barang', $category))
+            ->when($stockStatus === 'empty', fn ($query) => $query->where('stok', '<=', 0))
+            ->when($stockStatus === 'low', fn ($query) => $query
+                ->where('stok', '>', 0)
+                ->where('stok_minimum', '>', 0)
+                ->whereColumn('stok', '<', 'stok_minimum'))
             ->orderBy('nama_barang')
             ->paginate(10)
             ->withQueryString();
@@ -76,11 +80,16 @@ class PersediaanController extends Controller
         return view('masters.inventory', [
             'search' => $search,
             'category' => $category,
+            'stockStatus' => $stockStatus,
             'categories' => $categories,
             'rows' => $inventory,
             'totalItems' => Persediaan::query()->count(),
             'outOfStockItems' => Persediaan::query()->where('stok', '<=', 0)->count(),
-            'unitTypes' => Persediaan::query()->distinct()->count('satuan'),
+            'lowStockItems' => Persediaan::query()
+                ->where('stok', '>', 0)
+                ->where('stok_minimum', '>', 0)
+                ->whereColumn('stok', '<', 'stok_minimum')
+                ->count(),
         ]);
     }
 

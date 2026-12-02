@@ -17,12 +17,18 @@ class PaymentReviewController extends Controller
     {
         $payments = CustomerPayment::query()
             ->with(['penjualan.pelanggan'])
-            ->activeOnlineOrders()
+            ->where(function ($query): void {
+                $query->activeOnlineOrders()
+                    ->orWhere(function ($query): void {
+                        $query->needsCodSettlement();
+                    });
+            })
             ->orderByRaw("CASE status WHEN 'AWAITING_VERIFICATION' THEN 0 WHEN 'AWAITING_PAYMENT' THEN 1 WHEN 'PENDING' THEN 2 ELSE 3 END")
             ->orderByDesc('created_at')
             ->paginate(20);
 
-        $activeOnlineOrdersCount = $payments->total();
+        $activeOnlineOrdersCount = CustomerPayment::query()->activeOnlineOrders()->count();
+        $pendingCodPaymentCount = CustomerPayment::query()->needsCodSettlement()->count();
 
         $pickupOrders = Penjualan::query()
             ->with(['pelanggan', 'payments'])
@@ -34,7 +40,8 @@ class PaymentReviewController extends Controller
         return view('payments.review', compact(
             'payments',
             'pickupOrders',
-            'activeOnlineOrdersCount'
+            'activeOnlineOrdersCount',
+            'pendingCodPaymentCount'
         ));
     }
 
@@ -108,31 +115,39 @@ class PaymentReviewController extends Controller
             $reviewerId = (string) Auth::guard('owner')->id();
         }
 
-        $startShipping = false;
+        $prepareForShipping = false;
+        $paymentWasPaid = $payment->status === 'PAID';
 
         if ($data['action'] === 'approve') {
             $sale = $payment->penjualan()->firstOrFail();
 
-            if ($payment->method === 'cod' && $sale->status_pengiriman !== 'SELESAI') {
-                throw ValidationException::withMessages([
-                    'payment' => 'Pembayaran COD baru dapat diverifikasi setelah pesanan selesai dikirim.',
-                ]);
-            }
-
             $canVerifyTransfer = $payment->method === 'bank_transfer'
                 && $payment->status === 'AWAITING_VERIFICATION';
 
-            $canVerifyCash = in_array($payment->method, ['store_cash', 'cod'], true)
-                && $payment->status === 'PENDING';
+            $canVerifyCash = $payment->status === 'PENDING'
+                && (
+                    $payment->method === 'store_cash'
+                    || ($payment->method === 'cod' && $sale->status_pengiriman === 'SELESAI')
+                );
 
-            if (! $canVerifyTransfer && ! $canVerifyCash) {
+            $canVerifyCodOrder = $payment->method === 'cod'
+                && $payment->status === 'PENDING'
+                && $sale->jenis_pengiriman === 'pengiriman'
+                && $sale->status_pengiriman === 'DIPROSES';
+
+            $canVerifyPaidOrder = $payment->status === 'PAID'
+                && $sale->jenis_pengiriman === 'pengiriman'
+                && $sale->status_pengiriman === 'DIPROSES';
+
+            if (! $canVerifyTransfer && ! $canVerifyCash && ! $canVerifyCodOrder && ! $canVerifyPaidOrder) {
                 throw ValidationException::withMessages([
-                    'payment' => 'Pembayaran ini tidak dapat diverifikasi secara manual.',
+                    'payment' => 'Pesanan atau pembayaran ini tidak dapat diverifikasi pada status saat ini.',
                 ]);
             }
 
-            $startShipping = $canVerifyTransfer && $sale->jenis_pengiriman === 'pengiriman';
-            $orders->markPaid($payment, null, $reviewerType, $reviewerId, $startShipping);
+            $prepareForShipping = $sale->jenis_pengiriman === 'pengiriman'
+                && ($canVerifyTransfer || $canVerifyCodOrder || $canVerifyPaidOrder);
+            $orders->markPaid($payment, null, $reviewerType, $reviewerId, $prepareForShipping);
         } else {
             $orders->rejectManualPayment(
                 $payment,
@@ -145,8 +160,10 @@ class PaymentReviewController extends Controller
         return redirect()
             ->back()
             ->with('status', $data['action'] === 'approve'
-                ? (($startShipping ?? false)
-                    ? 'Pembayaran berhasil diverifikasi dan pesanan kini dalam pengiriman.'
+                ? ($prepareForShipping
+                    ? ($payment->method === 'cod' && ! $paymentWasPaid
+                        ? 'Pesanan berhasil diverifikasi dan siap dikirim. Pembayaran COD dicatat setelah pesanan diterima.'
+                        : 'Pesanan berhasil diverifikasi dan siap dikirim. Cetak surat jalan untuk memulai pengiriman.')
                     : 'Pembayaran berhasil diverifikasi.')
                 : 'Bukti pembayaran ditolak.');
     }

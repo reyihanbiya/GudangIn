@@ -147,12 +147,25 @@ class MasterDataTest extends TestCase
             ->assertSee('Rp13.500')
             ->assertSee('12,75 kg')
             ->assertSee('Total barang')
-            ->assertSee('Jenis satuan')
+            ->assertSee('Stok menipis')
+            ->assertSee('Menipis')
+            ->assertDontSee('Jenis satuan')
             ->assertSee('Material')
             ->assertSee('app-document-body')
             ->assertDontSee('Kartu stok')
             ->assertSee('data-icon="inventory"', false)
             ->assertSee('data-icon="receipt"', false);
+
+        \App\Models\Persediaan::query()->create([
+            'id_persediaan' => 'BRG0099',
+            'id_pegawai' => 'PGW0001',
+            'nama_barang' => 'Paku habis',
+            'kategori_barang' => 'Material',
+            'satuan' => 'kg',
+            'stok' => 0,
+            'stok_minimum' => 10,
+            'harga_jual' => 5000,
+        ]);
 
         $this->actingAs($employee, 'employee')
             ->post(route('employee.persediaan.store'), [
@@ -175,6 +188,20 @@ class MasterDataTest extends TestCase
             ->get(route('employee.persediaan.index', ['category' => 'Material']))
             ->assertOk()
             ->assertSee('Pasir')
+            ->assertDontSee('Tali');
+
+        $this->actingAs($employee, 'employee')
+            ->get(route('employee.persediaan.index', ['stock_status' => 'empty']))
+            ->assertOk()
+            ->assertSee('Paku habis')
+            ->assertDontSee('Pasir')
+            ->assertDontSee('Tali');
+
+        $this->actingAs($employee, 'employee')
+            ->get(route('employee.persediaan.index', ['stock_status' => 'low']))
+            ->assertOk()
+            ->assertSee('Pasir')
+            ->assertDontSee('Paku habis')
             ->assertDontSee('Tali');
     }
 }

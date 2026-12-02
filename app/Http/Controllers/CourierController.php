@@ -20,9 +20,13 @@ class CourierController extends Controller
     {
         $courier = $this->courier();
         $orders = Penjualan::query()
-            ->with(['pelanggan', 'detailPenjualan.persediaan'])
+            ->with(['pelanggan', 'detailPenjualan.persediaan', 'payments'])
             ->where('jenis_pengiriman', 'pengiriman')
             ->whereNotIn('status_pengiriman', ['SELESAI', 'DIBATALKAN'])
+            ->where(function ($query): void {
+                $query->whereDoesntHave('payments')
+                    ->orWhere('status_pengiriman', '<>', 'DIPROSES');
+            })
             ->where(function ($query) use ($courier): void {
                 $query->whereNull('id_kurir')
                     ->orWhere('id_kurir', $courier->id_pegawai);

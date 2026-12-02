@@ -7,12 +7,15 @@
     <div>
         <p class="eyebrow">Pesanan online</p>
         <h1>Pemesanan online</h1>
-        <p class="lead">Pesanan OrderGudangIn muncul di sini sampai selesai. Periksa status pembayaran dan verifikasi pembayaran manual bila diperlukan.</p>
+        <p class="lead">Verifikasi pesanan dan pembayaran manual di sini. Pesanan siap masuk ke pengiriman setelah diverifikasi.</p>
     </div>
 </section>
 
 <div class="notice notice-info page-notice" role="status">
     {{ $activeOnlineOrdersCount }} pesanan online belum selesai.
+    @if ($pendingCodPaymentCount > 0)
+        {{ $pendingCodPaymentCount }} pembayaran COD menunggu verifikasi.
+    @endif
 </div>
 
 @if (session('status'))
@@ -50,10 +53,26 @@
                             'store_cash' => 'Bayar di toko',
                             'cod' => 'COD',
                         ];
+                        $sale = $payment->penjualan;
+                        $canVerify = (
+                            ($payment->method === 'bank_transfer' && $payment->status === 'AWAITING_VERIFICATION')
+                            || ($payment->method === 'store_cash' && $payment->status === 'PENDING')
+                            || (
+                                $payment->method === 'cod'
+                                && $payment->status === 'PENDING'
+                                && $sale->jenis_pengiriman === 'pengiriman'
+                                && in_array($sale->status_pengiriman, ['DIPROSES', 'SELESAI'], true)
+                            )
+                            || (
+                                $payment->status === 'PAID'
+                                && $sale->jenis_pengiriman === 'pengiriman'
+                                && $sale->status_pengiriman === 'DIPROSES'
+                            )
+                        );
                     @endphp
                     <tr>
-                        <td>{{ $payment->penjualan->id_penjualan }}<br><small>{{ $payment->created_at->format('d/m/Y H:i') }}</small></td>
-                        <td>{{ $payment->penjualan->nama_penerima ?: $payment->penjualan->pelanggan->nama_pelanggan }}<br><small>{{ $payment->penjualan->telepon_penerima ?: $payment->penjualan->pelanggan->no_hp }}</small></td>
+                        <td>{{ $sale->id_penjualan }}<br><small>{{ $payment->created_at->format('d/m/Y H:i') }}</small></td>
+                        <td>{{ $sale->nama_penerima ?: $sale->pelanggan->nama_pelanggan }}<br><small>{{ $sale->telepon_penerima ?: $sale->pelanggan->no_hp }}</small></td>
                         <td>{{ $methodLabels[$payment->method] ?? str_replace('_', ' ', ucfirst($payment->method)) }}</td>
                         <td>Rp{{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                         <td><span class="status-badge">{{ $statusLabels[$payment->status] ?? $payment->status }}</span></td>
@@ -64,19 +83,19 @@
                             @if ($payment->method === 'qris' && $payment->status === 'PENDING')
                                 <span>Menunggu konfirmasi otomatis pembayaran QRIS</span>
                             @elseif ($payment->method === 'qris' && $payment->status === 'PAID')
-                                <span>QRIS sudah dikonfirmasi otomatis; tidak perlu verifikasi manual</span>
+                                <span>Pembayaran QRIS sudah dikonfirmasi otomatis</span>
+                            @endif
+                            @if ($payment->method === 'cod' && $payment->status === 'PENDING' && $sale->status_pengiriman === 'SELESAI')
+                                <span>Verifikasi pembayaran COD setelah pesanan diterima</span>
                             @endif
                             @if ($payment->proof_path)
                                 <a href="{{ route($routePrefix.'.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>
                             @endif
-                            @if (
-                                ($payment->method === 'bank_transfer' && $payment->status === 'AWAITING_VERIFICATION')
-                                || (in_array($payment->method, ['store_cash', 'cod'], true) && $payment->status === 'PENDING')
-                            )
+                            @if ($canVerify)
                                 <form method="POST" action="{{ route($routePrefix.'.payments.update', $payment) }}" class="payment-review-actions">
                                     @csrf
                                     <input type="hidden" name="action" value="approve">
-                                    <button class="button button-primary" type="submit">Verifikasi lunas</button>
+                                    <button class="button button-primary" type="submit">Verifikasi</button>
                                 </form>
                             @endif
                             @if ($payment->method === 'bank_transfer' && $payment->status === 'AWAITING_VERIFICATION')

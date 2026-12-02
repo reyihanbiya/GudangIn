@@ -1556,10 +1556,25 @@ class TransactionFlowTest extends TestCase
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()
-            ->assertSee('Pemesanan online');
+            ->assertSee('Pemesanan online')
+            ->assertSee('Verifikasi');
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.payments.update', $payment), ['action' => 'approve'])
             ->assertRedirect();
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pengiriman' => 'DISIAPKAN',
+            'status_pembayaran' => 'TERBAYAR',
+        ]);
+        $this->post(route('customer.orders.received', $sale))
+            ->assertSessionHasErrors('order');
+        $this->get(route('customer.orders.index'))
+            ->assertOk()
+            ->assertSee('Pesanan hanya dapat dikonfirmasi setelah pesanan berstatus dalam pengiriman');
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.pengiriman.print', $sale))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()
@@ -1587,6 +1602,7 @@ class TransactionFlowTest extends TestCase
             'id_penjualan' => $sale->id_penjualan,
             'status_pengiriman' => 'DALAM_PENGIRIMAN',
         ]);
+        $this->assertNotNull($sale->fresh()->surat_jalan_dicetak_at);
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 3,
@@ -1597,7 +1613,10 @@ class TransactionFlowTest extends TestCase
         $this->get(route('customer.orders.index'))
             ->assertOk()
             ->assertSee('Dikirim')
-            ->assertSee('Diterima');
+            ->assertSee('Pesanan diterima');
+        \Illuminate\Support\Facades\DB::table('penjualan')
+            ->where('id_penjualan', $sale->id_penjualan)
+            ->update(['surat_jalan_dicetak_at' => null]);
         $this->post(route('customer.orders.received', $sale))
             ->assertRedirect(route('customer.orders.index', ['received' => 1]));
         $this->assertDatabaseHas('penjualan', [
@@ -1685,14 +1704,25 @@ class TransactionFlowTest extends TestCase
             ->assertOk()
             ->assertSee($sale->id_penjualan)
             ->assertSee('Lunas')
-            ->assertSee('QRIS sudah dikonfirmasi otomatis; tidak perlu verifikasi manual')
-            ->assertDontSee('Verifikasi lunas')
-            ->assertDontSee('payment-notification-badge');
+            ->assertSee('Pembayaran QRIS sudah dikonfirmasi otomatis')
+            ->assertSee('Verifikasi')
+            ->assertSee('payment-notification-badge');
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.payments.update', $customerPayment), ['action' => 'approve'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pengiriman' => 'DISIAPKAN',
+        ]);
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.penjualan.history'))
             ->assertOk()
             ->assertSee($sale->id_penjualan)
             ->assertSee('OrderGudangIn');
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertDontSee('payment-notification-badge');
     }
 
     public function test_midtrans_webhook_is_signature_checked_and_idempotent_for_customer_orders(): void
@@ -1833,10 +1863,18 @@ class TransactionFlowTest extends TestCase
             'metode_pembayaran' => 'cod',
         ])->assertRedirect();
         $sale = Penjualan::query()->firstOrFail();
+        $payment = \App\Models\CustomerPayment::query()->firstOrFail();
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.courier.index'))
             ->assertOk()
-            ->assertSee($sale->id_penjualan);
+            ->assertDontSee($sale->id_penjualan);
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.pengiriman.index'))
+            ->assertOk()
+            ->assertDontSee($sale->id_penjualan);
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.pengiriman.print', $sale))
+            ->assertSessionHasErrors('order');
 
         $this->post(route('customer.tracking.lookup'), [
             'kode_pesanan' => $sale->id_penjualan,
@@ -1848,10 +1886,23 @@ class TransactionFlowTest extends TestCase
         ])->assertRedirect(route('customer.orders.show', $sale));
 
         $this->actingAs($this->employee, 'employee')
-            ->post(route('employee.courier.claim', $sale))
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('Verifikasi');
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.payments.update', $payment), ['action' => 'approve'])
             ->assertRedirect();
         $this->actingAs($this->employee, 'employee')
-            ->patch(route('employee.courier.status', $sale), ['status_pengiriman' => 'DALAM_PENGIRIMAN'])
+            ->get(route('employee.pengiriman.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan);
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.pengiriman.print', $sale))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.courier.claim', $sale))
             ->assertRedirect();
         $this->actingAs($this->employee, 'employee')
             ->postJson(route('employee.courier.location', $sale), [
@@ -1870,7 +1921,34 @@ class TransactionFlowTest extends TestCase
 
         $this->actingAs($this->employee, 'employee')
             ->patch(route('employee.courier.status', $sale), ['status_pengiriman' => 'SELESAI'])
+            ->assertSessionHasErrors('status_pengiriman');
+        $this->post(route('customer.orders.received', $sale))
+            ->assertRedirect(route('customer.orders.index', ['received' => 1]));
+        $this->assertDatabaseHas('customer_payments', [
+            'id' => $payment->id,
+            'status' => 'PENDING',
+        ]);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pengiriman' => 'SELESAI',
+        ]);
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('payment-notification-badge')
+            ->assertSee('Verifikasi pembayaran COD setelah pesanan diterima');
+        $this->actingAs($this->employee, 'employee')
+            ->post(route('employee.payments.update', $payment), ['action' => 'approve'])
             ->assertRedirect();
+        $this->assertDatabaseHas('customer_payments', [
+            'id' => $payment->id,
+            'status' => 'PAID',
+        ]);
+        $this->assertDatabaseHas('penjualan', [
+            'id_penjualan' => $sale->id_penjualan,
+            'status_pembayaran' => 'TERBAYAR',
+        ]);
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()

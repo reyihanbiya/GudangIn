@@ -190,14 +190,14 @@ class CustomerOrderService
         ?string $providerTransactionId = null,
         ?string $reviewerType = null,
         ?string $reviewerId = null,
-        bool $startShipping = false
+        bool $prepareForShipping = false
     ): void {
         DB::transaction(function () use (
             $candidate,
             $providerTransactionId,
             $reviewerType,
             $reviewerId,
-            $startShipping
+            $prepareForShipping
         ): void {
             $payment = CustomerPayment::query()
                 ->whereKey($candidate->getKey())
@@ -208,28 +208,32 @@ class CustomerOrderService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (
-                $startShipping
-                && ($payment->method !== 'bank_transfer' || $sale->jenis_pengiriman !== 'pengiriman')
-            ) {
+            if ($prepareForShipping && $sale->jenis_pengiriman !== 'pengiriman') {
                 throw ValidationException::withMessages([
-                    'order' => 'Status pengiriman otomatis hanya berlaku untuk transfer bank pesanan kirim.',
+                    'order' => 'Pesanan hanya dapat disiapkan untuk pengiriman.',
                 ]);
             }
 
             if (
-                $startShipping
+                $prepareForShipping
                 && ! in_array($payment->status, ['AWAITING_VERIFICATION', 'PAID'], true)
+                && ! ($payment->method === 'cod' && $payment->status === 'PENDING')
             ) {
                 throw ValidationException::withMessages([
-                    'payment' => 'Pembayaran tidak lagi menunggu verifikasi.',
+                    'payment' => 'Pembayaran tidak lagi dapat diverifikasi untuk pesanan ini.',
                 ]);
             }
 
             if ($payment->status === 'PAID') {
-                if ($startShipping) {
-                    $this->moveOnlineSaleToInTransit($sale, (string) $reviewerType, (string) $reviewerId);
+                if ($prepareForShipping) {
+                    $this->prepareOnlineSaleForShipping($sale, (string) $reviewerType, (string) $reviewerId);
                 }
+
+                return;
+            }
+
+            if ($prepareForShipping && $payment->method === 'cod' && $payment->status === 'PENDING') {
+                $this->prepareOnlineSaleForShipping($sale, (string) $reviewerType, (string) $reviewerId);
 
                 return;
             }
@@ -258,30 +262,30 @@ class CustomerOrderService
                 ['payment_id' => $payment->id]
             );
 
-            if ($startShipping) {
-                $this->moveOnlineSaleToInTransit($sale, (string) $reviewerType, (string) $reviewerId);
+            if ($prepareForShipping) {
+                $this->prepareOnlineSaleForShipping($sale, (string) $reviewerType, (string) $reviewerId);
             }
         });
     }
 
-    private function moveOnlineSaleToInTransit(Penjualan $sale, string $actorType, string $actorId): void
+    private function prepareOnlineSaleForShipping(Penjualan $sale, string $actorType, string $actorId): void
     {
         if (! in_array($sale->status_pengiriman, ['DIPROSES', 'DISIAPKAN', 'DALAM_PENGIRIMAN'], true)) {
             throw ValidationException::withMessages([
-                'order' => 'Status pesanan tidak dapat diubah menjadi dalam pengiriman.',
+                'order' => 'Status pesanan tidak dapat disiapkan untuk pengiriman.',
             ]);
         }
 
-        if ($sale->status_pengiriman === 'DALAM_PENGIRIMAN') {
+        if ($sale->status_pengiriman !== 'DIPROSES') {
             return;
         }
 
-        $sale->update(['status_pengiriman' => 'DALAM_PENGIRIMAN']);
+        $sale->update(['status_pengiriman' => 'DISIAPKAN']);
         $this->recordEvent(
             $sale,
             'DELIVERY_STATUS',
-            'DALAM_PENGIRIMAN',
-            'Pesanan sedang dalam pengiriman.',
+            'DISIAPKAN',
+            'Pesanan telah diverifikasi dan siap dikirim.',
             $actorType,
             $actorId
         );
@@ -408,6 +412,13 @@ class CustomerOrderService
                 abort(403);
             }
 
+            $isOnlineOrder = $sale->payments()->exists();
+            if ($isOnlineOrder) {
+                throw ValidationException::withMessages([
+                    'status_pengiriman' => 'Status pesanan online diperbarui melalui verifikasi, cetak surat jalan, dan konfirmasi customer.',
+                ]);
+            }
+
             if (! in_array($status, $allowedTransitions[$sale->status_pengiriman] ?? [], true)) {
                 throw ValidationException::withMessages([
                     'status_pengiriman' => 'Status pengiriman tidak dapat diubah ke tahap tersebut.',
@@ -442,7 +453,7 @@ class CustomerOrderService
                 || ($payment->status !== 'PAID' && $payment->method !== 'cod')
             ) {
                 throw ValidationException::withMessages([
-                    'order' => 'Pesanan hanya dapat dikonfirmasi setelah dikirim dan pembayaran valid.',
+                    'Pesanan hanya dapat dikonfirmasi setelah pesanan berstatus dalam pengiriman dan pembayarannya valid.',
                 ]);
             }
 
