@@ -133,10 +133,10 @@
 
                         <a class="{{ request()->routeIs('employee.payments.*') ? 'active' : '' }}" href="{{ route('employee.payments.index') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
-                            Pembayaran pelanggan
-                            @if ($activeOnlineOrdersCount > 0)
-                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $activeOnlineOrdersCount }} pesanan online aktif">
-                                    {{ $activeOnlineOrdersCount > 99 ? '99+' : $activeOnlineOrdersCount }}
+                            Pemesanan online
+                            @if ($onlineOrderNotificationCount > 0)
+                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $onlineOrderNotificationCount }} pesanan online perlu perhatian">
+                                    {{ $onlineOrderNotificationCount > 99 ? '99+' : $onlineOrderNotificationCount }}
                                 </span>
                             @endif
                         </a>
@@ -194,10 +194,10 @@
 
                         <a class="{{ request()->routeIs('owner.payments.*') ? 'active' : '' }}" href="{{ route('owner.payments.index') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
-                            Verifikasi pembayaran
-                            @if ($activeOnlineOrdersCount > 0)
-                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $activeOnlineOrdersCount }} pesanan online aktif">
-                                    {{ $activeOnlineOrdersCount > 99 ? '99+' : $activeOnlineOrdersCount }}
+                            Pemesanan online
+                            @if ($onlineOrderNotificationCount > 0)
+                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $onlineOrderNotificationCount }} pesanan online perlu perhatian">
+                                    {{ $onlineOrderNotificationCount > 99 ? '99+' : $onlineOrderNotificationCount }}
                                 </span>
                             @endif
                         </a>

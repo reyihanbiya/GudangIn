@@ -804,6 +804,8 @@ class TransactionFlowTest extends TestCase
             ->get(route('employee.penjualan.history'))
             ->assertOk()
             ->assertSee('Aksi')
+            ->assertSee('Kategori')
+            ->assertSee('Penjualan')
             ->assertDontSee('Ekspor PDF');
 
         $this->actingAs($this->employee, 'employee')
@@ -1448,6 +1450,7 @@ class TransactionFlowTest extends TestCase
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()
+            ->assertSee('Pemesanan online')
             ->assertSee($sale->id_penjualan)
             ->assertSee('Menunggu pembayaran pelanggan')
             ->assertSee('payment-notification-badge');
@@ -1470,10 +1473,16 @@ class TransactionFlowTest extends TestCase
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()
-            ->assertSee('Verifikasi pembayaran');
+            ->assertSee('Pemesanan online');
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.payments.update', $payment), ['action' => 'approve'])
             ->assertRedirect();
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertSee($sale->id_penjualan)
+            ->assertSee('Lunas')
+            ->assertDontSee('payment-notification-badge');
 
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.penjualan.history'))
@@ -1595,7 +1604,7 @@ class TransactionFlowTest extends TestCase
             ->assertSee('Lunas')
             ->assertSee('QRIS sudah dikonfirmasi otomatis; tidak perlu verifikasi manual')
             ->assertDontSee('Verifikasi lunas')
-            ->assertSee('payment-notification-badge');
+            ->assertDontSee('payment-notification-badge');
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.penjualan.history'))
             ->assertOk()
@@ -1775,6 +1784,14 @@ class TransactionFlowTest extends TestCase
             'id_penjualan' => $sale->id_penjualan,
             'id_kurir' => $this->employee->id_pegawai,
         ]);
+
+        $this->actingAs($this->employee, 'employee')
+            ->patch(route('employee.courier.status', $sale), ['status_pengiriman' => 'SELESAI'])
+            ->assertRedirect();
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.payments.index'))
+            ->assertOk()
+            ->assertDontSee('payment-notification-badge');
     }
 
     private function fakeXenditPayment(): void
@@ -1833,6 +1850,14 @@ class TransactionFlowTest extends TestCase
 
         $purchase = Pembelian::query()->firstOrFail();
         $response->assertRedirect(route('employee.pembelian.index'));
+        $this->actingAs($this->employee, 'employee')
+            ->get(route('employee.penjualan.history'))
+            ->assertOk()
+            ->assertSee($purchase->id_pembelian)
+            ->assertSee('Supplier Uji')
+            ->assertSee('Pembelian')
+            ->assertSee('Kategori')
+            ->assertSee(route('employee.pembelian.show', $purchase), false);
         $this->assertDatabaseHas('persediaan', [
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 5,

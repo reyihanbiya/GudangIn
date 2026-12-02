@@ -24,11 +24,11 @@ class AppServiceProvider extends ServiceProvider
     {
         View::composer('layouts.app', function ($view): void {
             $isStaff = Auth::guard('employee')->check() || Auth::guard('owner')->check();
-            $activeOnlineOrdersCount = $isStaff
-                ? CustomerPayment::query()->activeOnlineOrders()->count()
+            $onlineOrderNotificationCount = $isStaff
+                ? CustomerPayment::query()->needsOnlineOrderNotification()->count()
                 : 0;
 
-            $view->with('activeOnlineOrdersCount', $activeOnlineOrdersCount);
+            $view->with('onlineOrderNotificationCount', $onlineOrderNotificationCount);
         });
     }
 }

@@ -51,6 +51,13 @@ class CustomerPayment extends Model
         });
     }
 
+    public function scopeNeedsOnlineOrderNotification(Builder $query): Builder
+    {
+        return $query
+            ->activeOnlineOrders()
+            ->whereIn('status', ['AWAITING_PAYMENT', 'AWAITING_VERIFICATION', 'PENDING', 'REJECTED']);
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class, 'customer_payment_id');
