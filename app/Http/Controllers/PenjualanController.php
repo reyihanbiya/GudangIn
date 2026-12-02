@@ -39,11 +39,49 @@ class PenjualanController extends Controller
 
     public function history(): View
     {
-        $transactions = Penjualan::query()
-            ->with(['pelanggan', 'pegawai', 'payments'])
-            ->withSum('detailPenjualan as total', 'subtotal')
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id_penjualan')
+        $sales = DB::table('penjualan as sales')
+            ->join('pelanggan as customers', 'customers.id_pelanggan', '=', 'sales.id_pelanggan')
+            ->join('pegawai as employees', 'employees.id_pegawai', '=', 'sales.id_pegawai')
+            ->selectRaw("
+                sales.tanggal as transaction_date,
+                sales.id_penjualan as transaction_id,
+                'penjualan' as transaction_type,
+                CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM customer_payments
+                    WHERE customer_payments.id_penjualan = sales.id_penjualan
+                ) THEN 'OrderGudangIn' ELSE 'Kasir' END as source,
+                sales.status_pengiriman as status,
+                customers.nama_pelanggan as counterpart,
+                employees.nama_pegawai as employee_name,
+                COALESCE((
+                    SELECT SUM(detail.subtotal)
+                    FROM detail_penjualan as detail
+                    WHERE detail.id_penjualan = sales.id_penjualan
+                ), 0) + COALESCE(sales.biaya_pengiriman, 0) as total
+            ");
+        $purchases = DB::table('pembelian as purchases')
+            ->join('supplier', 'supplier.id_supplier', '=', 'purchases.id_supplier')
+            ->join('pegawai as employees', 'employees.id_pegawai', '=', 'purchases.id_pegawai')
+            ->selectRaw("
+                purchases.tanggal as transaction_date,
+                purchases.id_pembelian as transaction_id,
+                'pembelian' as transaction_type,
+                'Pembelian' as source,
+                purchases.status_pengiriman as status,
+                supplier.nama_supplier as counterpart,
+                employees.nama_pegawai as employee_name,
+                COALESCE((
+                    SELECT SUM(detail.subtotal)
+                    FROM detail_pembelian as detail
+                    WHERE detail.id_pembelian = purchases.id_pembelian
+                ), 0) as total
+            ");
+
+        $transactions = DB::query()
+            ->fromSub($sales->unionAll($purchases), 'transactions')
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('transaction_id')
             ->paginate(15);
 
         return view('transactions.sales-index', compact('transactions'));

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Pembayaran pelanggan | GudangIn')
+@section('title', 'Pemesanan online | GudangIn')
 
 @section('content')
 <section class="page-heading">
     <div>
         <p class="eyebrow">Pesanan online</p>
-        <h1>Verifikasi pembayaran</h1>
+        <h1>Pemesanan online</h1>
         <p class="lead">Pesanan OrderGudangIn muncul di sini sampai selesai. Periksa status pembayaran dan verifikasi pembayaran manual bila diperlukan.</p>
     </div>
 </section>
