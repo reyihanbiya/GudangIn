@@ -21,6 +21,10 @@
         <link rel="stylesheet" href="{{ asset('css/purchase.css') }}">
     @endif
 
+    @if (request()->routeIs('owner.jurnal.show', 'employee.jurnal.show'))
+        <link rel="stylesheet" href="{{ asset('css/jurnal-detail.css') }}">
+    @endif
+
     @if (request()->routeIs('employee.penjualan.index', 'employee.kalkulator.*', 'owner.kalkulator.*', 'owner.material-coefficients.*'))
         <link rel="stylesheet" href="{{ asset('css/material-calculator.css') }}">
         @livewireStyles
@@ -56,6 +60,35 @@
 
         .cashier-nav a {
             transition: color .16s ease, background-color .16s ease, width .24s ease, font-size .2s ease, gap .24s ease, padding .24s ease;
+        }
+
+        .cashier-nav .cashier-nav-section-label {
+            position: relative;
+            margin: 10px 0 2px;
+            padding: 7px 10px 7px 17px;
+            border-radius: 6px;
+            color: #69462e;
+            background: #f2e7dc;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .cashier-nav .cashier-nav-section-label::before {
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 7px;
+            width: 3px;
+            content: "";
+            border-radius: 2px;
+            background: #8b5e3c;
+        }
+
+        .cashier-nav .cashier-nav-section-label:first-of-type {
+            margin-top: 0;
         }
 
         .cashier-sidebar-toggle {
@@ -327,12 +360,15 @@
                     </button>
                 </div>
 
-                <p class="cashier-nav-label">Menu utama</p>
+                @if (! $isEmployee)
+                    <p class="cashier-nav-label">Menu utama</p>
+                @endif
 
                 <nav class="cashier-nav" aria-label="Navigasi utama">
 
                     @if ($isEmployee)
 
+                        <p class="cashier-nav-label cashier-nav-section-label">Harian</p>
                         <a class="{{ request()->routeIs('employee.dashboard') ? 'active' : '' }}" href="{{ route('employee.dashboard') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">
                                 <svg data-icon="dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -345,6 +381,53 @@
                             Dashboard
                         </a>
 
+                        <p class="cashier-nav-label cashier-nav-section-label">Penjualan</p>
+                        <a class="{{ request()->routeIs('employee.penjualan.index', 'employee.penjualan.create') ? 'active' : '' }}" href="{{ route('employee.penjualan.index') }}" @if ($isCashier) aria-current="page" @endif>
+                            <span class="cashier-nav-icon" aria-hidden="true">
+                                <svg data-icon="cashier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="4" y="2.8" width="16" height="18.4" rx="2"/>
+                                    <path d="M7.5 6.5h9M7.5 10.5h9"/>
+                                    <circle cx="8" cy="14.5" r=".7"/>
+                                    <circle cx="12" cy="14.5" r=".7"/>
+                                    <circle cx="16" cy="14.5" r=".7"/>
+                                    <circle cx="8" cy="18" r=".7"/>
+                                    <circle cx="12" cy="18" r=".7"/>
+                                    <circle cx="16" cy="18" r=".7"/>
+                                </svg>
+                            </span>
+                            Kasir
+                        </a>
+
+                        <a class="{{ request()->routeIs('employee.payments.*') ? 'active' : '' }}" href="{{ route('employee.payments.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
+                            Pemesanan Online
+                            @if ($onlineOrderNotificationCount > 0)
+                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $onlineOrderNotificationCount }} pesanan online perlu perhatian">
+                                    {{ $onlineOrderNotificationCount > 99 ? '99+' : $onlineOrderNotificationCount }}
+                                </span>
+                            @endif
+                        </a>
+
+                        <a class="{{ request()->routeIs('employee.pengiriman.*', 'employee.pelanggan.*') ? 'active' : '' }}" href="{{ route('employee.pengiriman.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">
+                                <svg data-icon="delivery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2.5 6h12v11h-12zM14.5 10h4l3 3v4h-7z"/>
+                                    <circle cx="7" cy="18" r="2"/>
+                                    <circle cx="18" cy="18" r="2"/>
+                                    <path d="M4.5 9h5M2.5 12h7"/>
+                                </svg>
+                            </span>
+                            Pengiriman
+                        </a>
+
+                        @if (mb_strtolower(trim((string) auth()->guard('employee')->user()->jabatan)) === 'kurir')
+                            <a class="{{ request()->routeIs('employee.courier.*') ? 'active' : '' }}" href="{{ route('employee.courier.index') }}">
+                                <span class="cashier-nav-icon" aria-hidden="true">⌖</span>
+                                Halaman kurir
+                            </a>
+                        @endif
+
+                        <p class="cashier-nav-label cashier-nav-section-label">Stok &amp; Pembelian</p>
                         <a class="{{ request()->routeIs('employee.persediaan.*') ? 'active' : '' }}" href="{{ route('employee.persediaan.index') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">
                                 <svg data-icon="inventory" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -365,61 +448,6 @@
                             Pembelian
                         </a>
 
-                        <a class="{{ request()->routeIs('employee.penjualan.history', 'employee.penjualan.show') ? 'active' : '' }}" href="{{ route('employee.penjualan.history') }}">
-                            <span class="cashier-nav-icon" aria-hidden="true">
-                                <svg data-icon="receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8v-17Z"/>
-                                    <path d="M9 8h6M9 12h6M9 16h3"/>
-                                </svg>
-                            </span>
-                            Riwayat transaksi
-                        </a>
-
-                        <a class="{{ request()->routeIs('employee.penjualan.index', 'employee.penjualan.create') ? 'active' : '' }}" href="{{ route('employee.penjualan.index') }}" @if ($isCashier) aria-current="page" @endif>
-                            <span class="cashier-nav-icon" aria-hidden="true">
-                                <svg data-icon="cashier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="4" y="2.8" width="16" height="18.4" rx="2"/>
-                                    <path d="M7.5 6.5h9M7.5 10.5h9"/>
-                                    <circle cx="8" cy="14.5" r=".7"/>
-                                    <circle cx="12" cy="14.5" r=".7"/>
-                                    <circle cx="16" cy="14.5" r=".7"/>
-                                    <circle cx="8" cy="18" r=".7"/>
-                                    <circle cx="12" cy="18" r=".7"/>
-                                    <circle cx="16" cy="18" r=".7"/>
-                                </svg>
-                            </span>
-                            Kasir
-                        </a>
-
-                        <a class="{{ request()->routeIs('employee.pengiriman.*', 'employee.pelanggan.*') ? 'active' : '' }}" href="{{ route('employee.pengiriman.index') }}">
-                            <span class="cashier-nav-icon" aria-hidden="true">
-                                <svg data-icon="delivery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M2.5 6h12v11h-12zM14.5 10h4l3 3v4h-7z"/>
-                                    <circle cx="7" cy="18" r="2"/>
-                                    <circle cx="18" cy="18" r="2"/>
-                                    <path d="M4.5 9h5M2.5 12h7"/>
-                                </svg>
-                            </span>
-                            Pengiriman
-                        </a>
-
-                        <a class="{{ request()->routeIs('employee.payments.*') ? 'active' : '' }}" href="{{ route('employee.payments.index') }}">
-                            <span class="cashier-nav-icon" aria-hidden="true">Rp</span>
-                            Pemesanan online
-                            @if ($onlineOrderNotificationCount > 0)
-                                <span class="status-badge dashboard-badge-warning payment-notification-badge" aria-label="{{ $onlineOrderNotificationCount }} pesanan online perlu perhatian">
-                                    {{ $onlineOrderNotificationCount > 99 ? '99+' : $onlineOrderNotificationCount }}
-                                </span>
-                            @endif
-                        </a>
-
-                        @if (mb_strtolower(trim((string) auth()->guard('employee')->user()->jabatan)) === 'kurir')
-                            <a class="{{ request()->routeIs('employee.courier.*') ? 'active' : '' }}" href="{{ route('employee.courier.index') }}">
-                                <span class="cashier-nav-icon" aria-hidden="true">⌖</span>
-                                Halaman kurir
-                            </a>
-                        @endif
-
                         <a class="{{ request()->routeIs('employee.supplier.*') ? 'active' : '' }}" href="{{ route('employee.supplier.index') }}">
                             <span class="cashier-nav-icon" aria-hidden="true">
                                 <svg data-icon="supplier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -428,6 +456,39 @@
                                 </svg>
                             </span>
                             Supplier
+                        </a>
+
+                        <p class="cashier-nav-label cashier-nav-section-label">Keuangan</p>
+                        <a class="{{ request()->routeIs('employee.coa.*') ? 'active' : '' }}" href="{{ route('employee.coa.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">
+                                <svg data-icon="list-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8 6h13M8 12h13M8 18h13"/>
+                                    <path d="M4 6h.01M4 12h.01M4 18h.01M4 6v12"/>
+                                </svg>
+                            </span>
+                            Daftar Akun
+                        </a>
+
+                        <a class="{{ request()->routeIs('employee.jurnal.*') ? 'active' : '' }}" href="{{ route('employee.jurnal.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">
+                                <svg data-icon="notebook-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 3.5h11.5A2.5 2.5 0 0 1 19 6v5"/>
+                                    <path d="M5 3.5v17h9M8 8h7M8 12h5"/>
+                                    <path d="m15 16 5-5 2 2-5 5-3 1z"/>
+                                </svg>
+                            </span>
+                            Jurnal Umum
+                        </a>
+
+                        <p class="cashier-nav-label cashier-nav-section-label">Catatan</p>
+                        <a class="{{ request()->routeIs('employee.penjualan.history', 'employee.penjualan.show') ? 'active' : '' }}" href="{{ route('employee.penjualan.history') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">
+                                <svg data-icon="receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8v-17Z"/>
+                                    <path d="M9 8h6M9 12h6M9 16h3"/>
+                                </svg>
+                            </span>
+                            Riwayat Transaksi
                         </a>
 
                     @else
@@ -452,6 +513,16 @@
                                 </svg>
                             </span>
                             Akun Owner
+                        </a>
+
+                        <a class="{{ request()->routeIs('owner.coa.*') ? 'active' : '' }}" href="{{ route('owner.coa.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">COA</span>
+                            Daftar Akun
+                        </a>
+
+                        <a class="{{ request()->routeIs('owner.jurnal.*') ? 'active' : '' }}" href="{{ route('owner.jurnal.index') }}">
+                            <span class="cashier-nav-icon" aria-hidden="true">JU</span>
+                            Jurnal Umum
                         </a>
 
                         <a class="{{ request()->routeIs('owner.payments.*') ? 'active' : '' }}" href="{{ route('owner.payments.index') }}">

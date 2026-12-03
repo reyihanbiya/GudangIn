@@ -17,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class CustomerOrderService
 {
+    public function __construct(private JournalAutoPostingService $journals) {}
+
     public function placeOrder(array $data, array $cart, Pegawai $employee): array
     {
         return DB::transaction(function () use ($data, $cart, $employee): array {
@@ -229,6 +231,8 @@ class CustomerOrderService
                     $this->prepareOnlineSaleForShipping($sale, (string) $reviewerType, (string) $reviewerId);
                 }
 
+                $this->scheduleJournalPosting($sale);
+
                 return;
             }
 
@@ -265,6 +269,8 @@ class CustomerOrderService
             if ($prepareForShipping) {
                 $this->prepareOnlineSaleForShipping($sale, (string) $reviewerType, (string) $reviewerId);
             }
+
+            $this->scheduleJournalPosting($sale);
         });
     }
 
@@ -434,6 +440,9 @@ class CustomerOrderService
                 'courier',
                 $courierId
             );
+            if ($status === 'SELESAI') {
+                $this->scheduleJournalPosting($sale);
+            }
         });
     }
 
@@ -465,7 +474,13 @@ class CustomerOrderService
                 'Pelanggan telah mengonfirmasi pesanan diterima.',
                 'customer'
             );
+            $this->scheduleJournalPosting($sale);
         });
+    }
+
+    private function scheduleJournalPosting(Penjualan $sale): void
+    {
+        DB::afterCommit(fn () => $this->journals->postCompletedSale($sale));
     }
 
     public function recordEvent(

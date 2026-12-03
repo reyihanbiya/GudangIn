@@ -4,6 +4,7 @@ use App\Models\CustomerPayment;
 use App\Models\Penjualan;
 use App\Models\OrderEvent;
 use App\Services\CustomerOrderService;
+use App\Services\JournalAutoPostingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,7 +46,7 @@ class PaymentReviewController extends Controller
         ));
     }
 
-    public function completePickup(Penjualan $penjualan): RedirectResponse
+    public function completePickup(Penjualan $penjualan, JournalAutoPostingService $journals): RedirectResponse
     {
         if (
             $penjualan->jenis_pengiriman !== 'ambil_di_toko'
@@ -57,7 +58,7 @@ class PaymentReviewController extends Controller
             ]);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($penjualan): void {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($penjualan, $journals): void {
             $sale = Penjualan::query()
                 ->whereKey($penjualan->getKey())
                 ->lockForUpdate()
@@ -84,6 +85,10 @@ class PaymentReviewController extends Controller
                 'actor_id' => (string) (Auth::guard('employee')->id() ?? Auth::guard('owner')->id()),
                 'created_at' => now(),
             ]);
+
+            \Illuminate\Support\Facades\DB::afterCommit(
+                fn () => $journals->postCompletedSale($sale)
+            );
         });
 
         return back()->with('status', 'Pesanan ditandai selesai diambil.');

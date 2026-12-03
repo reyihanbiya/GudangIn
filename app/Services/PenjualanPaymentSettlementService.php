@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class PenjualanPaymentSettlementService
 {
-    public function __construct(private CustomerOrderService $customerOrders) {}
+    public function __construct(private CustomerOrderService $customerOrders, private JournalAutoPostingService $journals) {}
 
     public function capture(XenditPayment $candidate, ?string $paymentId): void
     {
@@ -161,6 +161,8 @@ class PenjualanPaymentSettlementService
                 'payment_id' => $paymentId,
                 'id_penjualan' => $sale->id_penjualan,
             ]);
+
+            DB::afterCommit(fn () => $this->journals->postCompletedSale($sale));
         });
     }
 
