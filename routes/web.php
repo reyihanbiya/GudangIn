@@ -21,9 +21,11 @@ use App\Livewire\MaterialCoefficientSettings;
 
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CoaController;
 use App\Http\Controllers\CourierController;
 use App\Http\Controllers\CustomerOrderController;
 use App\Http\Controllers\PaymentReviewController;
+use App\Http\Controllers\JurnalUmumController;
 use App\Livewire\CustomerMaterialCalculator;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +58,26 @@ Route::post('/owner/login', [AuthController::class, 'ownerLogin'])
 
 Route::middleware('auth:employee')->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
+    Route::resource('coa', CoaController::class)->except(['show', 'destroy']);
+    Route::patch('/coa/{coa}/status', [CoaController::class, 'toggleStatus'])->name('coa.status');
+    Route::get('/jurnal-umum', [JurnalUmumController::class, 'index'])->name('jurnal.index');
+    Route::get('/jurnal-umum/create', [JurnalUmumController::class, 'create'])->name('jurnal.create');
+    Route::post('/jurnal-umum', [JurnalUmumController::class, 'store'])->name('jurnal.store');
+    Route::get('/jurnal-umum/{jurnalUmum}', [JurnalUmumController::class, 'show'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.show');
+    Route::get('/jurnal-umum/{jurnalUmum}/edit', [JurnalUmumController::class, 'edit'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.edit');
+    Route::put('/jurnal-umum/{jurnalUmum}', [JurnalUmumController::class, 'update'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.update');
+    Route::patch('/jurnal-umum/{jurnalUmum}/post', [JurnalUmumController::class, 'post'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.post');
+    Route::post('/jurnal-umum/{jurnalUmum}/reverse', [JurnalUmumController::class, 'reverse'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.reverse');
 
     Route::get('/pengiriman', [PengirimanController::class, 'index'])->name('pengiriman.index');
     Route::post('/pengiriman/{penjualan}/surat-jalan/cetak', [PengirimanController::class, 'printDeliveryNote'])
@@ -176,6 +198,27 @@ Route::resource('persediaan', PersediaanController::class)->except(['show']);
 
 Route::middleware('auth:owner')->prefix('owner')->name('owner.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'owner'])->name('dashboard');
+
+    Route::resource('coa', CoaController::class)->except(['show', 'destroy']);
+    Route::patch('/coa/{coa}/status', [CoaController::class, 'toggleStatus'])->name('coa.status');
+    Route::get('/jurnal-umum', [JurnalUmumController::class, 'index'])->name('jurnal.index');
+    Route::get('/jurnal-umum/create', [JurnalUmumController::class, 'create'])->name('jurnal.create');
+    Route::post('/jurnal-umum', [JurnalUmumController::class, 'store'])->name('jurnal.store');
+    Route::get('/jurnal-umum/{jurnalUmum}', [JurnalUmumController::class, 'show'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.show');
+    Route::get('/jurnal-umum/{jurnalUmum}/edit', [JurnalUmumController::class, 'edit'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.edit');
+    Route::put('/jurnal-umum/{jurnalUmum}', [JurnalUmumController::class, 'update'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.update');
+    Route::patch('/jurnal-umum/{jurnalUmum}/post', [JurnalUmumController::class, 'post'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.post');
+    Route::post('/jurnal-umum/{jurnalUmum}/reverse', [JurnalUmumController::class, 'reverse'])
+        ->whereNumber('jurnalUmum')
+        ->name('jurnal.reverse');
 
     Route::get('/accounts', [OwnerAccountController::class, 'index'])->name('accounts.index');
     Route::post('/accounts', [OwnerAccountController::class, 'store'])->name('accounts.store');

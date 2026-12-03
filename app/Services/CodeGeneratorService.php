@@ -13,7 +13,7 @@ class CodeGeneratorService
     /**
      * Menghasilkan ID unik terurut untuk entitas tertentu.
      * 
-     * @param string $entityType Jenis entitas (penjualan, pembelian, pengiriman, pegawai, owner, pelanggan, supplier, persediaan)
+     * @param string $entityType Jenis entitas (penjualan, pembelian, jurnal_umum, pengiriman, pegawai, owner, pelanggan, supplier, persediaan)
      * @param string|null $customPeriod Periode transaksi format YYMM (opsional, default: bulan berjalan date('ym'))
      * @return string ID terformat maksimal 10 karakter
      * @throws InvalidArgumentException Jika entitas tidak dikenal atau periode YYMM tidak valid
@@ -141,7 +141,7 @@ class CodeGeneratorService
         $period = $customPeriod ?? date('ym');
 
         // Validasi Service Level: Wajib eksak 4 digit YYMM dengan bulan 01-12
-        if (in_array($entityType, ['penjualan', 'pembelian'], true)) {
+        if (in_array($entityType, ['penjualan', 'pembelian', 'jurnal_umum'], true)) {
             if (!preg_match('/^[0-9]{2}(0[1-9]|1[0-2])$/', $period)) {
                 throw new InvalidArgumentException(
                     "Periode '{$period}' tidak valid untuk entitas '{$entityType}'. " .
@@ -163,6 +163,13 @@ class CodeGeneratorService
                 'id_column'    => 'id_pembelian',
                 'prefix'       => 'PB' . $period,
                 'sequence_key' => 'pembelian_' . $period,
+                'digit_length' => 4,
+            ],
+            'jurnal_umum' => [
+                'table'        => 'jurnal_umum',
+                'id_column'    => 'nomor_jurnal',
+                'prefix'       => 'JU' . $period,
+                'sequence_key' => 'jurnal_umum_' . $period,
                 'digit_length' => 4,
             ],
             'pengiriman' => [
@@ -213,7 +220,7 @@ class CodeGeneratorService
 
     /**
      * Memindai angka ID tertinggi sekaligus memvalidasi format seluruh ID yang tersimpan.
-     * 
+     *
      * @throws RuntimeException Jika ditemukan ID yang tidak sah atau melampaui batas 9999
      */
     private static function detectMaxExistingNumber(array $config): int

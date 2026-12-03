@@ -8,6 +8,7 @@ use App\Models\Penjualan;
 use App\Models\Persediaan;
 use App\Models\XenditPayment;
 use App\Services\CodeGeneratorService;
+use App\Services\JournalAutoPostingService;
 use App\Services\PenjualanPaymentSettlementService;
 use App\Services\XenditPaymentException;
 use App\Services\XenditPaymentService;
@@ -140,7 +141,7 @@ class PenjualanController extends Controller
         return $this->saveTransaction($request);
     }
 
-    public function cashierStore(Request $request): RedirectResponse
+    public function cashierStore(Request $request, JournalAutoPostingService $journals): RedirectResponse
     {
         $data = $this->validateTransaction($request, 'harga_satuan', true);
         $employee = Auth::guard('employee')->user();
@@ -176,6 +177,8 @@ class PenjualanController extends Controller
 
                 return $transaction;
             });
+
+            $journals->postCompletedSale($transaction);
 
             return redirect()
                 ->route('employee.penjualan.show', $transaction)
