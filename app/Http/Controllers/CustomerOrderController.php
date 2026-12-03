@@ -77,20 +77,26 @@ class CustomerOrderController extends Controller
         XenditPaymentService $xendit
     ): RedirectResponse {
         $data = $request->validate([
-            'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'no_hp' => ['required', 'string', 'max:20', 'regex:/^[0-9+().\\-\\s]{8,20}$/'],
+            'nama_pelanggan' => ['required', 'string', 'min:2', 'max:20'],
+            'no_hp' => ['required', 'string', 'regex:/^0[0-9]{9,13}$/'],
             'jenis_pengiriman' => ['required', 'in:pengiriman,ambil_di_toko'],
-            'alamat' => ['required_if:jenis_pengiriman,pengiriman', 'nullable', 'string', 'max:500'],
+            'alamat' => ['required_if:jenis_pengiriman,pengiriman', 'nullable', 'string', 'min:5', 'max:150'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'metode_pembayaran' => ['required', 'in:bank_transfer,qris,transfer_gateway,store_cash,cod'],
+        ], [
+            'nama_pelanggan.required' => 'Wajib diisi!',
+            'nama_pelanggan.min' => 'Nama penerima tidak valid',
+            'nama_pelanggan.max' => 'Nama penerima tidak valid',
+            'no_hp.required' => 'Wajib diisi!',
+            'no_hp.regex' => 'Nomor WhatsApp tidak valid',
+            'jenis_pengiriman.required' => 'Wajib diisi!',
+            'metode_pembayaran.required' => 'Wajib diisi!',
+            'alamat.required_if' => 'Wajib diisi!',
+            'alamat.min' => 'Alamat tidak valid',
+            'alamat.max' => 'Alamat tidak valid',
         ]);
         $data['no_hp'] = $orders->normalizePhone($data['no_hp']);
-        if (strlen($data['no_hp']) < 8 || strlen($data['no_hp']) > 20) {
-            throw ValidationException::withMessages([
-                'no_hp' => 'Nomor WhatsApp harus berisi 8 sampai 20 digit.',
-            ]);
-        }
 
         if ($data['jenis_pengiriman'] === 'ambil_di_toko' && $data['metode_pembayaran'] === 'cod') {
             throw ValidationException::withMessages([
@@ -392,6 +398,12 @@ public function index(CustomerOrderService $orders): View
         $sale = $this->authorizedOrder($penjualan, $orders);
         $validated = $request->validate([
             'bukti_pembayaran' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:8192'],
+        ], [
+            'bukti_pembayaran.required' => 'Wajib diisi!',
+            'bukti_pembayaran.file' => 'Format file tidak didukung',
+            'bukti_pembayaran.mimes' => 'Format file tidak didukung',
+            'bukti_pembayaran.max' => 'Format file tidak didukung',
+            'bukti_pembayaran.uploaded' => 'Format file tidak didukung',
         ]);
         $payment = $sale->payments()
             ->where('method', 'bank_transfer')

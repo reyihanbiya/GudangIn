@@ -67,7 +67,7 @@ class CustomerOrderService
 
                 if ($quantity <= 0 || $inventory->stok < $quantity) {
                     throw ValidationException::withMessages([
-                        'cart' => "Stok {$inventory->nama_barang} tidak mencukupi. Perbarui keranjang dan coba lagi.",
+                        'cart' => 'Stok tidak mencukupi',
                     ]);
                 }
 

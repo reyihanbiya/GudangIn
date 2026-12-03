@@ -76,7 +76,7 @@
                     {{ session('error') }}
                 </div>
             @endif
-            @if ($errors->any())
+            @if ($errors->any() && ! $errors->has('jumlah'))
                 <div class="customer-alert error">{{ $errors->first() }}</div>
             @endif
 
@@ -98,7 +98,7 @@
                             type="number"
                             id="jumlah"
                             name="jumlah"
-                            value="1"
+                            value="{{ old('jumlah', 1) }}"
                             min="0.001"
                             max="{{ $product->stok }}"
                             step="0.001"
@@ -109,6 +109,7 @@
                             <span aria-hidden="true">+</span>
                         </button>
                     </div>
+                    <small class="customer-validation-error" data-quantity-error>{{ $errors->first('jumlah') }}</small>
                 </form>
             @else
                 <button class="hero-button detail-out-of-stock" type="button" disabled>
@@ -121,3 +122,31 @@
 </section>
 
 @endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            const form = document.querySelector('.add-cart-form');
+            if (!form) return;
+            const quantity = form.querySelector('[name="jumlah"]');
+            const error = form.querySelector('[data-quantity-error]');
+            form.setAttribute('novalidate', '');
+            const validateQuantity = () => {
+                const rawValue = quantity.value.trim();
+                const amount = Number(rawValue);
+                const max = Number(quantity.max);
+                error.textContent = !rawValue
+                    ? 'Wajib diisi!'
+                    : (!Number.isFinite(amount) || amount <= 0 || amount > max)
+                        ? 'Stok tidak mencukupi'
+                        : '';
+                return error.textContent === '';
+            };
+
+            form.addEventListener('submit', (event) => {
+                if (!validateQuantity()) event.preventDefault();
+            });
+            quantity.addEventListener('input', validateQuantity);
+        })();
+    </script>
+@endpush

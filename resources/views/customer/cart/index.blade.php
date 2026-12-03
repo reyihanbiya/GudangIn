@@ -10,7 +10,7 @@
     @if (session('error'))
         <div class="customer-alert error">{{ session('error') }}</div>
     @endif
-    @if ($errors->any())
+    @if ($errors->any() && ! $errors->has('jumlah'))
         <div class="customer-alert error">{{ $errors->first() }}</div>
     @endif
 
@@ -80,12 +80,14 @@
                                 <input
                                     type="number"
                                     name="jumlah"
-                                    value="{{ $item['quantity'] }}"
+                                    value="{{ old('jumlah', $item['quantity']) }}"
                                     min="0.001"
                                     max="{{ $item['product']->stok }}"
                                     step="0.001"
+                                    required
                                     aria-label="Jumlah {{ $item['product']->nama_barang }}"
                                 >
+                                <small class="customer-validation-error" data-quantity-error>{{ $errors->first('jumlah') }}</small>
                                 <button
                                     type="submit"
                                     name="step"
@@ -164,6 +166,28 @@
         @push('scripts')
             <script>
                 (() => {
+                    document.querySelectorAll('.cart-quantity-form').forEach((form) => {
+                        const quantity = form.querySelector('[name="jumlah"]');
+                        const error = form.querySelector('[data-quantity-error]');
+                        form.setAttribute('novalidate', '');
+                        const validateQuantity = () => {
+                            const rawValue = quantity.value.trim();
+                            const amount = Number(rawValue);
+                            const max = Number(quantity.max);
+                            error.textContent = !rawValue
+                                ? 'Wajib diisi!'
+                                : (!Number.isFinite(amount) || amount <= 0 || amount > max)
+                                    ? 'Stok tidak mencukupi'
+                                    : '';
+                            return error.textContent === '';
+                        };
+
+                        form.addEventListener('submit', (event) => {
+                            if (!validateQuantity()) event.preventDefault();
+                        });
+                        quantity.addEventListener('input', validateQuantity);
+                    });
+
                     const items = [...document.querySelectorAll('.cart-item')];
                     const checkboxes = items.map((item) => item.querySelector('.cart-select-item input'));
                     const selectAll = document.getElementById('cart-select-all');

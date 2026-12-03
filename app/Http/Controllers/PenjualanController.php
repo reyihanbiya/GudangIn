@@ -499,7 +499,11 @@ class PenjualanController extends Controller
             'dikirim' => $isCashier ? ['required', 'in:ya,tidak'] : ['sometimes', 'in:ya,tidak'],
             'metode_pembayaran' => $isCashier ? ['required', 'in:qris,store_cash'] : ['sometimes', 'in:qris,store_cash'],
             'pelanggan_baru.nama_pelanggan' => ['nullable', 'string', 'max:100'],
-            'pelanggan_baru.no_hp' => ['nullable', 'string', 'max:20'],
+           'pelanggan_baru.no_hp' => [
+    'required',
+    'string',
+    'regex:/^(08[1-9][0-9]{7,11}|\+628[1-9][0-9]{7,11})$/',
+],
             'pelanggan_baru.alamat' => $isCashier
                 ? ['required_if:dikirim,ya', 'nullable', 'string', 'max:255']
                 : ['required_with:pelanggan_baru.nama_pelanggan', 'nullable', 'string', 'max:255'],

@@ -90,6 +90,10 @@ class CartController extends Controller
         $validated = $request->validate([
             'id_persediaan' => ['required', 'string'],
             'jumlah' => ['required', 'numeric', 'gt:0'],
+        ], [
+            'jumlah.required' => 'Wajib diisi!',
+            'jumlah.numeric' => 'Stok tidak mencukupi',
+            'jumlah.gt' => 'Stok tidak mencukupi',
         ]);
 
         $product = Persediaan::query()
@@ -101,10 +105,7 @@ class CartController extends Controller
         $quantity = (float) $validated['jumlah'];
 
         if ($quantity > (float) $product->stok) {
-            return back()->with(
-                'error',
-                'Jumlah melebihi stok yang tersedia.'
-            );
+            return back()->withErrors(['jumlah' => 'Stok tidak mencukupi'])->withInput();
         }
 
         $cart = session()->get('customer_cart', []);
@@ -116,10 +117,7 @@ class CartController extends Controller
         $newQuantity = $oldQuantity + $quantity;
 
         if ($newQuantity > (float) $product->stok) {
-            return back()->with(
-                'error',
-                'Total jumlah di keranjang melebihi stok tersedia.'
-            );
+            return back()->withErrors(['jumlah' => 'Stok tidak mencukupi'])->withInput();
         }
 
         $cart[$product->id_persediaan] = $newQuantity;
@@ -139,6 +137,10 @@ class CartController extends Controller
         $validated = $request->validate([
             'jumlah' => ['nullable', 'numeric', 'gt:0'],
             'step' => ['nullable', 'in:-1,1'],
+        ], [
+            'jumlah.required' => 'Wajib diisi!',
+            'jumlah.numeric' => 'Stok tidak mencukupi',
+            'jumlah.gt' => 'Stok tidak mencukupi',
         ]);
 
         $cart = session()->get('customer_cart', []);
@@ -159,7 +161,9 @@ class CartController extends Controller
             $quantity = (float) $validated['jumlah'];
         } else {
             throw ValidationException::withMessages([
-                'jumlah' => 'Masukkan jumlah produk yang valid.',
+                'jumlah' => blank($request->input('jumlah'))
+                    ? 'Wajib diisi!'
+                    : 'Stok tidak mencukupi',
             ]);
         }
 
@@ -172,7 +176,7 @@ class CartController extends Controller
         }
 
         if ($quantity > (float) $product->stok) {
-            return back()->with('error', 'Jumlah melebihi stok yang tersedia.');
+            return back()->withErrors(['jumlah' => 'Stok tidak mencukupi'])->withInput();
         }
 
         $cart[$id_persediaan] = $quantity;
