@@ -187,7 +187,7 @@
                 @endforeach
             </div>
 
-            <div class="pagination-wrap">{{ $products->links() }}</div>
+            {{ $products->onEachSide(1)->links('customer.partials.pagination') }}
         @else
             <div class="empty-products">
                 <span>⌕</span>

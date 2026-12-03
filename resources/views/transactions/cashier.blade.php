@@ -79,7 +79,18 @@
                     </label>
                     <label>
                         <span>No. telepon</span>
-                        <input type="tel" name="pelanggan_baru[no_hp]" maxlength="20" value="{{ old('pelanggan_baru.no_hp') }}" autocomplete="tel">
+<input
+    type="tel"
+    name="pelanggan_baru[no_hp]"
+    required
+    minlength="10"
+    maxlength="15"
+    pattern="(08[1-9][0-9]{7,11}|\+628[1-9][0-9]{7,11})"
+    inputmode="tel"
+    placeholder="Contoh: 081234567890"
+    value="{{ old('pelanggan_baru.no_hp') }}"
+    autocomplete="tel"
+>
                     </label>
                     <label>
                         <span>Dikirim atau tidak</span>
@@ -276,7 +287,7 @@
                         <div class="cashier-line-bottom">
                             <div class="cashier-quantity">
                                 <button type="button" data-decrease aria-label="Kurangi jumlah">−</button>
-                                <input type="number" min="0.001" step="0.001" inputmode="decimal" data-quantity aria-label="Jumlah barang">
+                               <input type="number" min="0.001" step="0.001" inputmode="decimal" data-quantity aria-label="Jumlah barang">
                                 <span class="cashier-unit"></span>
                                 <button type="button" data-increase aria-label="Tambah jumlah">+</button>
                             </div>

@@ -1510,11 +1510,14 @@ class TransactionFlowTest extends TestCase
     {
         \Illuminate\Support\Facades\Storage::fake('local');
         session(['customer_cart' => [$this->product->id_persediaan => 2]]);
-        $this->get(route('customer.checkout'))->assertOk()->assertSee('Transfer bank manual');
+        $this->get(route('customer.checkout'))
+            ->assertOk()
+            ->assertSee('Transfer bank manual')
+            ->assertSee('data-validation-error="nama_pelanggan"', false);
 
         $response = $this->post(route('customer.checkout.store'), [
             'nama_pelanggan' => 'Pembeli Online',
-            'no_hp' => '+62 812-3456-7890',
+            'no_hp' => '081234567890',
             'jenis_pengiriman' => 'pengiriman',
             'alamat' => 'Jl. Contoh No. 12',
             'latitude' => '-6.2000000',
@@ -1531,7 +1534,8 @@ class TransactionFlowTest extends TestCase
         $this->get(route('customer.orders.show', $sale))
             ->assertOk()
             ->assertSee($sale->id_penjualan)
-            ->assertSee('Transfer bank');
+            ->assertSee('Transfer bank')
+            ->assertSee('data-proof-error', false);
         $this->actingAs($this->employee, 'employee')
             ->get(route('employee.payments.index'))
             ->assertOk()
@@ -1543,6 +1547,12 @@ class TransactionFlowTest extends TestCase
             'id_persediaan' => $this->product->id_persediaan,
             'stok' => 3,
         ]);
+
+        $this->post(route('customer.orders.proof', $sale), [])
+            ->assertSessionHasErrors(['bukti_pembayaran' => 'Wajib diisi!']);
+        $this->post(route('customer.orders.proof', $sale), [
+            'bukti_pembayaran' => UploadedFile::fake()->create('oversize.pdf', 8193, 'application/pdf'),
+        ])->assertSessionHasErrors(['bukti_pembayaran' => 'Format file tidak didukung']);
 
         $this->post(route('customer.orders.proof', $sale), [
             'bukti_pembayaran' => UploadedFile::fake()->createWithContent(
@@ -1634,6 +1644,53 @@ class TransactionFlowTest extends TestCase
         $this->get(route('customer.orders.index', ['received' => 1]))
             ->assertOk()
             ->assertSee('Terima kasih, pesanan telah dikonfirmasi diterima.');
+    }
+
+    public function test_checkout_validation_returns_field_specific_errors_and_preserves_input(): void
+    {
+        session(['customer_cart' => [$this->product->id_persediaan => 1]]);
+
+        $this->post(route('customer.checkout.store'), [
+            'nama_pelanggan' => 'A',
+            'no_hp' => '6281234567890',
+            'jenis_pengiriman' => 'pengiriman',
+            'alamat' => 'Jln',
+            'metode_pembayaran' => '',
+        ])
+            ->assertSessionHasErrors([
+                'nama_pelanggan' => 'Nama penerima tidak valid',
+                'no_hp' => 'Nomor WhatsApp tidak valid',
+                'alamat' => 'Alamat tidak valid',
+                'metode_pembayaran' => 'Wajib diisi!',
+            ])
+            ->assertSessionHas('_old_input.nama_pelanggan', 'A');
+
+        $this->post(route('customer.checkout.store'), [
+            'nama_pelanggan' => '',
+            'no_hp' => '',
+            'jenis_pengiriman' => 'pengiriman',
+            'alamat' => '',
+            'metode_pembayaran' => '',
+        ])->assertSessionHasErrors([
+            'nama_pelanggan' => 'Wajib diisi!',
+            'no_hp' => 'Wajib diisi!',
+            'alamat' => 'Wajib diisi!',
+            'metode_pembayaran' => 'Wajib diisi!',
+        ]);
+    }
+
+    public function test_checkout_rejects_cart_quantities_that_exceed_current_stock(): void
+    {
+        session(['customer_cart' => [$this->product->id_persediaan => 6]]);
+
+        $this->post(route('customer.checkout.store'), [
+            'nama_pelanggan' => 'Pembeli Online',
+            'no_hp' => '081234567890',
+            'jenis_pengiriman' => 'ambil_di_toko',
+            'metode_pembayaran' => 'bank_transfer',
+        ])->assertSessionHasErrors(['cart' => 'Stok tidak mencukupi']);
+
+        $this->assertDatabaseCount('penjualan', 0);
     }
 
     public function test_customer_qris_checkout_is_settled_from_xendit_webhook(): void

@@ -13,23 +13,25 @@
         </div>
     </div>
 
-    @if ($errors->any())
-        <div class="customer-alert error">{{ $errors->first() }}</div>
+    @if ($errors->has('payment'))
+        <div class="customer-alert error">{{ $errors->first('payment') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('customer.checkout.store') }}" class="customer-form" id="customer-checkout-form">
+    <form method="POST" action="{{ route('customer.checkout.store') }}" class="customer-form" id="customer-checkout-form" novalidate>
         @csrf
         <label>Nama penerima
-            <input name="nama_pelanggan" value="{{ old('nama_pelanggan') }}" autocomplete="name" maxlength="100" required>
+            <input name="nama_pelanggan" value="{{ old('nama_pelanggan') }}" autocomplete="name" maxlength="20" required>
         </label>
+        <small class="customer-validation-error" data-validation-error="nama_pelanggan">{{ $errors->first('nama_pelanggan') }}</small>
         <label>Nomor WhatsApp
-            <input name="no_hp" type="tel" value="{{ old('no_hp') }}" autocomplete="tel" maxlength="20" required>
+            <input name="no_hp" type="tel" value="{{ old('no_hp') }}" autocomplete="tel" maxlength="14" required>
         </label>
+        <small class="customer-validation-error" data-validation-error="no_hp">{{ $errors->first('no_hp') }}</small>
 
         <fieldset>
             <legend>Metode penerimaan</legend>
             <label class="choice-row">
-                <input type="radio" name="jenis_pengiriman" value="pengiriman" @checked(old('jenis_pengiriman', 'pengiriman') === 'pengiriman')>
+                <input type="radio" name="jenis_pengiriman" value="pengiriman" @checked(old('jenis_pengiriman', 'pengiriman') === 'pengiriman') required>
                 <span>Antar ke alamat</span>
             </label>
             <label class="choice-row">
@@ -37,11 +39,13 @@
                 <span>Ambil di toko</span>
             </label>
         </fieldset>
+        <small class="customer-validation-error" data-validation-error="jenis_pengiriman">{{ $errors->first('jenis_pengiriman') }}</small>
 
         <div id="delivery-fields">
             <label>Alamat lengkap
-                <input id="delivery-address" name="alamat" value="{{ old('alamat') }}" autocomplete="street-address" maxlength="500">
+                <input id="delivery-address" name="alamat" value="{{ old('alamat') }}" autocomplete="street-address" maxlength="150">
             </label>
+            <small class="customer-validation-error" data-validation-error="alamat">{{ $errors->first('alamat') }}</small>
             <input type="hidden" name="latitude" id="delivery-latitude" value="{{ old('latitude') }}">
             <input type="hidden" name="longitude" id="delivery-longitude" value="{{ old('longitude') }}">
             @if ($mapsApiKey)
@@ -81,6 +85,7 @@
                 <span>Bayar saat pesanan diterima (COD)</span>
             </label>
         </fieldset>
+        <small class="customer-validation-error" data-validation-error="metode_pembayaran">{{ $errors->first('metode_pembayaran') }}</small>
 
         <section class="checkout-items">
             <h3>Ringkasan pesanan</h3>
@@ -99,6 +104,7 @@
                 <span>Total</span>
                 <strong id="checkout-total" data-subtotal="{{ $subtotal }}">Rp{{ number_format($subtotal + $deliveryFee, 0, ',', '.') }}</strong>
             </div>
+            <small class="customer-validation-error" data-validation-error="cart">{{ $errors->first('cart') }}</small>
         </section>
 
         <button class="hero-button checkout-submit" type="submit">Buat pesanan &amp; lanjut pembayaran <span>→</span></button>
@@ -118,12 +124,14 @@
                 const deliveryFields = document.getElementById('delivery-fields');
                 const fee = document.getElementById('checkout-delivery-fee');
                 const total = document.getElementById('checkout-total');
+                const errorElements = [...form.querySelectorAll('[data-validation-error]')];
                 let map;
                 let marker;
                 let geocoder;
 
                 const setDeliveryType = () => {
-                    const pickup = form.querySelector('[name="jenis_pengiriman"]:checked').value === 'ambil_di_toko';
+                    const selectedDelivery = form.querySelector('[name="jenis_pengiriman"]:checked');
+                    const pickup = selectedDelivery?.value === 'ambil_di_toko';
                     deliveryFields.hidden = pickup;
                     deliveryFields.querySelectorAll('input:not([type="hidden"])').forEach((input) => input.required = !pickup);
                     form.querySelectorAll('[data-pickup-payment], [data-delivery-payment]').forEach((row) => {
@@ -137,6 +145,71 @@
                     fee.hidden = pickup;
                     total.textContent = `Rp${new Intl.NumberFormat('id-ID').format(Number(total.dataset.subtotal) + shippingFee)}`;
                 };
+
+                const setError = (name, message) => {
+                    const element = errorElements.find((error) => error.dataset.validationError === name);
+                    if (element) element.textContent = message;
+                };
+                const validateForm = () => {
+                    errorElements.forEach((element) => element.textContent = '');
+                    const values = new FormData(form);
+                    const receiver = String(values.get('nama_pelanggan') || '').trim();
+                    const phone = String(values.get('no_hp') || '');
+                    const deliveryType = values.get('jenis_pengiriman');
+                    const paymentType = values.get('metode_pembayaran');
+                    const deliveryAddress = String(values.get('alamat') || '').trim();
+                    let valid = true;
+
+                    if (!receiver) {
+                        setError('nama_pelanggan', 'Wajib diisi!');
+                        valid = false;
+                    } else if (Array.from(receiver).length < 2 || Array.from(receiver).length > 20) {
+                        setError('nama_pelanggan', 'Nama penerima tidak valid');
+                        valid = false;
+                    }
+                    if (!phone) {
+                        setError('no_hp', 'Wajib diisi!');
+                        valid = false;
+                    } else if (!/^0[0-9]{9,13}$/.test(phone)) {
+                        setError('no_hp', 'Nomor WhatsApp tidak valid');
+                        valid = false;
+                    }
+                    if (!deliveryType) {
+                        setError('jenis_pengiriman', 'Wajib diisi!');
+                        valid = false;
+                    }
+                    if (deliveryType === 'pengiriman') {
+                        if (!deliveryAddress) {
+                            setError('alamat', 'Wajib diisi!');
+                            valid = false;
+                        } else if (deliveryAddress.length < 5 || deliveryAddress.length > 150) {
+                            setError('alamat', 'Alamat tidak valid');
+                            valid = false;
+                        }
+                    }
+                    if (!paymentType) {
+                        setError('metode_pembayaran', 'Wajib diisi!');
+                        valid = false;
+                    }
+                    if (!valid) form.querySelector('[data-validation-error]:not(:empty)')?.scrollIntoView({ block: 'center' });
+                    return valid;
+                };
+
+                form.addEventListener('submit', (event) => {
+                    if (!validateForm()) event.preventDefault();
+                });
+                form.querySelectorAll('input').forEach((input) => {
+                    input.addEventListener('input', () => {
+                        const field = input.name;
+                        if (field) setError(field, '');
+                    });
+                    input.addEventListener('change', () => {
+                        if (input.name === 'jenis_pengiriman' || input.name === 'metode_pembayaran') {
+                            setError(input.name, '');
+                            setDeliveryType();
+                        }
+                    });
+                });
 
                 form.querySelectorAll('[name="jenis_pengiriman"]').forEach((radio) => {
                     radio.addEventListener('change', setDeliveryType);

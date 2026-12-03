@@ -64,6 +64,29 @@ class CustomerCartTest extends TestCase
         $this->assertEquals(2, session('customer_cart.BRG0001'));
     }
 
+    public function test_cart_quantity_rejects_missing_nonpositive_and_overstock_values_with_field_errors(): void
+    {
+        $this->post(route('customer.cart.store'), [
+            'id_persediaan' => 'BRG0001',
+            'jumlah' => '',
+        ])->assertSessionHasErrors(['jumlah' => 'Wajib diisi!']);
+
+        foreach ([0, -1, 6] as $quantity) {
+            $this->post(route('customer.cart.store'), [
+                'id_persediaan' => 'BRG0001',
+                'jumlah' => $quantity,
+            ])->assertSessionHasErrors(['jumlah' => 'Stok tidak mencukupi']);
+        }
+
+        session(['customer_cart' => ['BRG0001' => 2]]);
+        $this->patch(route('customer.cart.update', 'BRG0001'), [
+            'jumlah' => '',
+        ])->assertSessionHasErrors(['jumlah' => 'Wajib diisi!']);
+        $this->patch(route('customer.cart.update', 'BRG0001'), [
+            'jumlah' => 6,
+        ])->assertSessionHasErrors(['jumlah' => 'Stok tidak mencukupi']);
+    }
+
     public function test_customer_can_select_only_some_cart_items_for_checkout(): void
     {
         Persediaan::query()->create([

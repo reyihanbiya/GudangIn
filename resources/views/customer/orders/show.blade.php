@@ -42,7 +42,7 @@
     @if (session('error'))
         <div class="customer-alert error">{{ session('error') }}</div>
     @endif
-    @if ($errors->any())
+    @if ($errors->any() && ! $errors->has('bukti_pembayaran'))
         <div class="customer-alert error">{{ $errors->first() }}</div>
     @endif
 
@@ -158,6 +158,7 @@
                 <label>Unggah bukti transfer (JPG, PNG, atau PDF; maks. 8 MB)
                     <input type="file" name="bukti_pembayaran" accept=".jpg,.jpeg,.png,.pdf" required>
                 </label>
+                <small class="customer-validation-error" data-proof-error>{{ $errors->first('bukti_pembayaran') }}</small>
                 <button class="hero-button" type="submit">Kirim bukti pembayaran <span>→</span></button>
             </form>
         </section>
@@ -204,6 +205,34 @@
     </section>
 </section>
 @endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            const form = document.querySelector('.order-action-card .customer-form');
+            if (!form) return;
+            const fileInput = form.querySelector('[name="bukti_pembayaran"]');
+            const error = form.querySelector('[data-proof-error]');
+            const maxBytes = 8 * 1024 * 1024;
+            const allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf'];
+            const validateProof = () => {
+                const file = fileInput.files[0];
+                error.textContent = !file
+                    ? 'Wajib diisi!'
+                    : (file.size > maxBytes || !allowedExtensions.includes(file.name.split('.').pop().toLowerCase()))
+                        ? 'Format file tidak didukung'
+                        : '';
+                return error.textContent === '';
+            };
+
+            form.setAttribute('novalidate', '');
+            form.addEventListener('submit', (event) => {
+                if (!validateProof()) event.preventDefault();
+            });
+            fileInput.addEventListener('change', validateProof);
+        })();
+    </script>
+@endpush
 
 @if ($payment?->provider === 'xendit' && $payment->status === 'PENDING' && $xenditPayment)
     @push('scripts')
