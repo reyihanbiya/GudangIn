@@ -123,7 +123,7 @@
                     <div class="customer-alert error">Mode simulasi. QR ini tidak dapat digunakan untuk membayar sungguhan.</div>
                     <form method="POST" action="{{ route('customer.orders.qris.simulate', $sale) }}">
                         @csrf
-                        <button class="hero-button" type="submit">Bayar (Simulasi)</button>
+                        <button class="hero-button" type="submit">Bayar</button>
                     </form>
                 @endif
             @else

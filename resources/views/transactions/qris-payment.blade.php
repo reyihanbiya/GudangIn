@@ -41,7 +41,7 @@
                 <div class="notice notice-error">Mode simulasi. QR ini tidak dapat digunakan untuk membayar sungguhan.</div>
                 <form method="POST" action="{{ route('employee.penjualan.payment.simulate', $payment) }}">
                     @csrf
-                    <button class="button button-primary" type="submit">Bayar (Simulasi)</button>
+                    <button class="button button-primary" type="submit">Bayar</button>
                 </form>
             @else
                 <p class="qris-payment-instructions">Buka aplikasi mobile banking atau e-wallet, pilih menu pindai QRIS, lalu konfirmasi pembayaran sesuai nominal di atas.</p>

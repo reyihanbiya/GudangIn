@@ -24,7 +24,13 @@ class Coa extends Model
         'cash' => 'Kas',
         'bank' => 'Bank',
         'digital_clearing' => 'Dana dalam proses pembayaran digital',
+        'accounts_receivable' => 'Piutang usaha',
+        'inventory' => 'Persediaan barang dagang',
+        'accounts_payable' => 'Utang usaha',
+        'owner_equity' => 'Modal pemilik',
         'sales_revenue' => 'Pendapatan penjualan',
+        'freight_revenue' => 'Pendapatan ongkos kirim',
+        'cost_of_goods_sold' => 'Harga pokok penjualan',
     ];
 
     protected $table = 'coa';

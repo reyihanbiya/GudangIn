@@ -6,6 +6,7 @@ use App\Models\Coa;
 use App\Models\DetailPenjualan;
 use App\Models\JurnalUmum;
 use App\Models\OrderEvent;
+use App\Models\PenerimaanPembelian;
 use App\Models\Penjualan;
 use App\Models\XenditPayment;
 use Illuminate\Support\Carbon;
@@ -16,6 +17,125 @@ use OverflowException;
 
 class JournalAutoPostingService
 {
+    public function postReceivedPurchase(PenerimaanPembelian $candidate): ?JurnalUmum
+    {
+        if (
+            ! Schema::hasColumn('jurnal_umum', 'source_event_key')
+            || ! Schema::hasColumn('coa', 'peran_integrasi')
+            || ! Schema::hasTable('penerimaan_pembelian')
+        ) {
+            Log::warning('Jurnal pembelian otomatis dilewati karena skema jurnal belum tersedia.', [
+                'id_penerimaan' => $candidate->getKey(),
+            ]);
+
+            return null;
+        }
+
+        return DB::transaction(function () use ($candidate): ?JurnalUmum {
+            $receipt = PenerimaanPembelian::query()
+                ->whereKey($candidate->getKey())
+                ->lockForUpdate()
+                ->with(['pembelian.detailPembelian', 'detailPenerimaan.detailPembelian'])
+                ->firstOrFail();
+
+            $eventKey = 'purchase:received:'.$receipt->getKey();
+            $existing = JurnalUmum::query()->where('source_event_key', $eventKey)->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $totalCents = 0;
+            foreach ($receipt->detailPenerimaan as $line) {
+                $purchaseDetail = $line->detailPembelian;
+                if (! $purchaseDetail) {
+                    continue;
+                }
+
+                $lineCents = $this->toCents(
+                    (float) $purchaseDetail->harga_beli * (float) $line->jumlah_datang
+                );
+                $totalCents += $lineCents;
+            }
+
+            if ($totalCents <= 0) {
+                Log::warning('Jurnal pembelian otomatis dilewati karena nilai penerimaan tidak positif.', [
+                    'id_penerimaan' => $receipt->getKey(),
+                    'id_pembelian' => $receipt->id_pembelian,
+                ]);
+
+                return null;
+            }
+
+            $accounts = Coa::query()
+                ->where('is_active', true)
+                ->whereIn('peran_integrasi', ['inventory', 'accounts_payable'])
+                ->get()
+                ->keyBy('peran_integrasi');
+
+            if (! $accounts->has('inventory') || ! $accounts->has('accounts_payable')) {
+                Log::error('Jurnal pembelian otomatis tidak dibuat karena pemetaan akun COA belum lengkap.', [
+                    'id_penerimaan' => $receipt->getKey(),
+                    'required_roles' => ['inventory', 'accounts_payable'],
+                ]);
+
+                return null;
+            }
+
+            $inventoryAccount = $accounts->get('inventory');
+            $payableAccount = $accounts->get('accounts_payable');
+            $amount = $this->fromCents($totalCents);
+
+            try {
+                $journalNumber = CodeGeneratorService::generate('jurnal_umum', now()->format('ym'));
+            } catch (OverflowException $exception) {
+                Log::critical('Jurnal pembelian otomatis tidak dibuat karena nomor jurnal telah mencapai batas.', [
+                    'id_penerimaan' => $receipt->getKey(),
+                    'exception' => $exception->getMessage(),
+                ]);
+
+                return null;
+            }
+
+            $journal = JurnalUmum::query()->create([
+                'nomor_jurnal' => $journalNumber,
+                'tanggal_jurnal' => $receipt->created_at
+                    ? $receipt->created_at->toDateString()
+                    : ($receipt->pembelian?->tanggal ?? today()->toDateString()),
+                'keterangan' => 'Penerimaan pembelian '.$receipt->id_pembelian,
+                'sumber_transaksi' => 'pembelian',
+                'id_pembelian' => $receipt->id_pembelian,
+                'total_debit' => $amount,
+                'total_kredit' => $amount,
+                'status_jurnal' => JurnalUmum::STATUS_POSTED,
+                'source_event_key' => $eventKey,
+                'kode_akun' => $inventoryAccount->kode_akun,
+                'no_akun' => $inventoryAccount->kode_akun,
+                'nama_akun' => $inventoryAccount->nama_akun,
+                'debit' => $amount,
+                'kredit' => $amount,
+            ]);
+
+            $journal->details()->createMany([
+                [
+                    'kode_akun' => $inventoryAccount->kode_akun,
+                    'urutan' => 1,
+                    'debit' => $amount,
+                    'kredit' => '0.00',
+                    'keterangan' => 'Persediaan diterima.',
+                ],
+                [
+                    'kode_akun' => $payableAccount->kode_akun,
+                    'urutan' => 2,
+                    'debit' => '0.00',
+                    'kredit' => $amount,
+                    'keterangan' => 'Utang atas penerimaan pembelian.',
+                ],
+            ]);
+
+            return $journal;
+        });
+    }
+
     public function postCompletedSale(Penjualan $candidate): ?JurnalUmum
     {
         if (
