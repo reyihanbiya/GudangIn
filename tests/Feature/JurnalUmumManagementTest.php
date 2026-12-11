@@ -6,7 +6,9 @@ use App\Models\Coa;
 use App\Models\JurnalUmum;
 use App\Models\Owner;
 use App\Models\Pegawai;
+use App\Models\PenerimaanPembelian;
 use App\Models\Penjualan;
+use App\Models\Pembelian;
 use App\Services\JournalAutoPostingService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +25,10 @@ class JurnalUmumManagementTest extends TestCase
         foreach ([
             'detail_jurnal',
             'detail_penjualan',
+            'detail_penerimaan_pembelian',
+            'penerimaan_pembelian',
+            'detail_pembelian',
+            'pembelian',
             'customer_payments',
             'order_events',
             'penjualan',
@@ -130,6 +136,39 @@ class JurnalUmumManagementTest extends TestCase
             $table->decimal('subtotal', 15, 2);
         });
 
+        Schema::create('pembelian', function (Blueprint $table): void {
+            $table->string('id_pembelian', 10)->primary();
+            $table->string('id_supplier', 10);
+            $table->string('id_pegawai', 10);
+            $table->date('tanggal');
+            $table->string('status_pengiriman', 30);
+        });
+
+        Schema::create('detail_pembelian', function (Blueprint $table): void {
+            $table->increments('id_detail');
+            $table->string('id_pembelian', 10);
+            $table->string('id_persediaan', 10);
+            $table->string('satuan', 20);
+            $table->decimal('harga_beli', 15, 2);
+            $table->decimal('jumlah_barang', 12, 3);
+            $table->decimal('subtotal', 15, 2);
+        });
+
+        Schema::create('penerimaan_pembelian', function (Blueprint $table): void {
+            $table->increments('id_penerimaan');
+            $table->string('id_pembelian', 10);
+            $table->string('id_pegawai', 10);
+            $table->text('catatan')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('detail_penerimaan_pembelian', function (Blueprint $table): void {
+            $table->increments('id_detail_penerimaan');
+            $table->integer('id_penerimaan');
+            $table->integer('id_detail_pembelian');
+            $table->decimal('jumlah_datang', 15, 3);
+        });
+
         $this->createAccounts();
     }
 
@@ -138,6 +177,10 @@ class JurnalUmumManagementTest extends TestCase
         foreach ([
             'detail_jurnal',
             'detail_penjualan',
+            'detail_penerimaan_pembelian',
+            'penerimaan_pembelian',
+            'detail_pembelian',
+            'pembelian',
             'customer_payments',
             'order_events',
             'penjualan',
@@ -258,6 +301,62 @@ class JurnalUmumManagementTest extends TestCase
         Auth::forgetGuards();
         $this->get('/jurnal-umum')->assertNotFound();
         $this->get('/employee/jurnal-umum')->assertRedirect('/login');
+    }
+
+    public function test_received_purchase_is_posted_once_against_inventory_and_payable(): void
+    {
+        $purchase = Pembelian::query()->create([
+            'id_pembelian' => 'PB26120001',
+            'id_supplier' => 'SP0001',
+            'id_pegawai' => 'PGW0001',
+            'tanggal' => '2026-12-12',
+            'status_pengiriman' => 'Diproses',
+        ]);
+
+        $detailId = DB::table('detail_pembelian')->insertGetId([
+            'id_pembelian' => $purchase->id_pembelian,
+            'id_persediaan' => 'BR0001',
+            'satuan' => 'pcs',
+            'harga_beli' => 40,
+            'jumlah_barang' => 5,
+            'subtotal' => 200,
+        ]);
+
+        $receipt = PenerimaanPembelian::query()->create([
+            'id_pembelian' => $purchase->id_pembelian,
+            'id_pegawai' => 'PGW0001',
+            'catatan' => null,
+        ]);
+        DB::table('detail_penerimaan_pembelian')->insert([
+            'id_penerimaan' => $receipt->id_penerimaan,
+            'id_detail_pembelian' => $detailId,
+            'jumlah_datang' => 3,
+        ]);
+
+        $service = app(JournalAutoPostingService::class);
+        $journal = $service->postReceivedPurchase($receipt);
+        $service->postReceivedPurchase($receipt);
+
+        $this->assertNotNull($journal);
+        $this->assertSame('POSTED', $journal->status_jurnal);
+        $this->assertSame('120.00', $journal->total_debit);
+        $this->assertDatabaseCount('jurnal_umum', 1);
+        $this->assertDatabaseHas('jurnal_umum', [
+            'id_pembelian' => $purchase->id_pembelian,
+            'source_event_key' => 'purchase:received:'.$receipt->id_penerimaan,
+        ]);
+        $this->assertDatabaseHas('detail_jurnal', [
+            'id_jurnal' => $journal->id_jurnal,
+            'kode_akun' => '1200',
+            'debit' => '120.00',
+            'kredit' => '0.00',
+        ]);
+        $this->assertDatabaseHas('detail_jurnal', [
+            'id_jurnal' => $journal->id_jurnal,
+            'kode_akun' => '2000',
+            'debit' => '0.00',
+            'kredit' => '120.00',
+        ]);
     }
 
     public function test_completed_paid_cash_sale_is_posted_once_using_coa_roles(): void
@@ -429,6 +528,8 @@ class JurnalUmumManagementTest extends TestCase
             ['1000', 'Kas', 'Aset', 'DEBIT', 'cash'],
             ['1010', 'Bank', 'Aset', 'DEBIT', 'bank'],
             ['1020', 'Dana Dalam Proses Pembayaran Digital', 'Aset', 'DEBIT', 'digital_clearing'],
+            ['1200', 'Persediaan Barang Dagang', 'Aset', 'DEBIT', 'inventory'],
+            ['2000', 'Utang Usaha', 'Liabilitas', 'KREDIT', 'accounts_payable'],
             ['4000', 'Penjualan', 'Pendapatan', 'KREDIT', 'sales_revenue'],
         ] as [$code, $name, $type, $balance, $role]) {
             Coa::query()->create([

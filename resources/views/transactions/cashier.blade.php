@@ -141,7 +141,7 @@
                         </div>
                     </fieldset>
                     <button class="cashier-checkout-button" id="cashier-checkout" type="submit" disabled>
-                        <span id="cashier-checkout-label">{{ old('metode_pembayaran', 'qris') === 'store_cash' ? 'Selesaikan pembayaran cash' : (config('services.xendit.simulation') ? 'Buat QR Simulasi' : 'Bayar QRIS') }}</span>
+                        <span id="cashier-checkout-label">{{ old('metode_pembayaran', 'qris') === 'store_cash' ? 'Selesaikan pembayaran cash' : 'Bayar' }}</span>
                         <span aria-hidden="true">→</span>
                     </button>
                     <p class="cashier-checkout-hint" id="cashier-checkout-hint">
@@ -230,7 +230,7 @@
                     checkoutLabel.textContent = 'Selesaikan pembayaran cash';
                     checkoutHint.textContent = `${cart.size} jenis barang dipilih · pembayaran tunai`;
                 } else {
-                    checkoutLabel.textContent = qrisSimulation ? 'Buat QR Simulasi' : 'Bayar QRIS';
+                    checkoutLabel.textContent = 'Bayar';
                     checkoutHint.textContent = qrisSimulation
                         ? `${cart.size} jenis barang dipilih · mode simulasi`
                         : `${cart.size} jenis barang dipilih · QRIS`;

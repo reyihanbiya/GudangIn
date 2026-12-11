@@ -976,7 +976,8 @@ class TransactionFlowTest extends TestCase
             ->get(route('employee.penjualan.payment.show', $payment))
             ->assertOk()
             ->assertSee('QR ini tidak dapat digunakan untuk membayar sungguhan')
-            ->assertSee('Bayar (Simulasi)');
+            ->assertSee('Bayar')
+            ->assertDontSee('Bayar (Simulasi)');
 
         $this->actingAs($this->employee, 'employee')
             ->post(route('employee.penjualan.payment.simulate', $payment))

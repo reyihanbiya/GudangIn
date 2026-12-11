@@ -10,6 +10,7 @@ use App\Models\PenerimaanPembelian;
 use App\Models\Persediaan;
 use App\Models\Supplier;
 use App\Services\CodeGeneratorService;
+use App\Services\JournalAutoPostingService;
 use App\Services\RestockRecommendationService;
 use App\Support\QuantityFormatter;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -33,6 +34,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PembelianController extends Controller
 {
     private const MAX_STOCK = 999999999999.999;
+
+    public function __construct(private JournalAutoPostingService $journals)
+    {
+    }
 
     public function index(Request $request): View
     {
@@ -569,6 +574,8 @@ class PembelianController extends Controller
             if ($isComplete) {
                 $lockedPurchase->update(['status_pengiriman' => 'Diterima']);
             }
+
+            DB::afterCommit(fn () => $this->journals->postReceivedPurchase($receipt));
 
             return $isComplete;
         });
