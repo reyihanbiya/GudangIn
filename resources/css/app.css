@@ -472,3 +472,52 @@ td { color: #514337; }
     .app-workspace .page-heading h1 { font-size: 28px; }
     .app-workspace .dashboard-heading { padding-top: 30px; }
 }
+
+.portal-hero {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: clamp(32px, 6vw, 78px);
+    padding-top: 68px;
+    padding-bottom: 56px;
+}
+.portal-copy h1 { max-width: 560px; }
+.portal-copy .lead { max-width: 470px; }
+.portal-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.portal-option {
+    min-height: 285px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+    border: 1px solid #eee4dc;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 14px 40px #50351b0d;
+    text-decoration: none;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.portal-option:hover { transform: translateY(-3px); border-color: #d7c2ae; box-shadow: 0 18px 42px #50351b16; }
+.portal-option:focus-visible { outline: 3px solid #a67551; outline-offset: 3px; }
+.portal-option-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 24px; border-radius: 12px; color: #764c2d; background: #f4ece5; }
+.portal-option-icon svg { width: 23px; height: 23px; }
+.portal-option-kicker { color: #a67551; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.portal-option strong { margin-top: 7px; color: #302820; font-size: 18px; letter-spacing: -.04em; }
+.portal-option-description { margin-top: 8px; color: #82766b; font-size: 12px; line-height: 1.6; }
+.portal-option-link { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 18px; color: #764c2d; font-size: 12px; font-weight: 800; }
+.portal-option-link span { font-size: 17px; transition: transform .18s ease; }
+.portal-option:hover .portal-option-link span { transform: translateX(3px); }
+.portal-option-cashier .portal-option-icon { color: #35694d; background: #e8f4ec; }
+.portal-option-cashier .portal-option-kicker, .portal-option-cashier .portal-option-link { color: #35694d; }
+.portal-access { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 9px; padding: 0 0 34px; color: #82766b; font-size: 12px; }
+.portal-access p { margin: 0 4px 0 0; }
+.portal-access a { color: #764c2d; font-weight: 700; text-decoration: none; }
+.portal-access a:hover { text-decoration: underline; }
+@media (max-width: 800px) {
+    .portal-hero { grid-template-columns: 1fr; gap: 26px; padding: 42px 0 30px; }
+    .portal-options { max-width: 680px; }
+}
+@media (max-width: 480px) {
+    .portal-options { grid-template-columns: 1fr; }
+    .portal-option { min-height: 245px; padding: 20px; }
+    .portal-option-icon { margin-bottom: 18px; }
+    .portal-access { justify-content: flex-start; padding-bottom: 24px; line-height: 1.7; }
+}
