@@ -31,7 +31,7 @@
         <fieldset>
             <legend>Metode penerimaan</legend>
             <label class="choice-row">
-                <input type="radio" name="jenis_pengiriman" value="pengiriman" @checked(old('jenis_pengiriman', 'pengiriman') === 'pengiriman') required>
+                <input type="radio" name="jenis_pengiriman" value="pengiriman" @checked(old('jenis_pengiriman') === 'pengiriman') required>
                 <span>Antar ke alamat</span>
             </label>
             <label class="choice-row">
@@ -61,7 +61,7 @@
         <fieldset>
             <legend>Metode pembayaran</legend>
             <label class="choice-row">
-                <input type="radio" name="metode_pembayaran" value="bank_transfer" @checked(old('metode_pembayaran', 'bank_transfer') === 'bank_transfer') required>
+                <input type="radio" name="metode_pembayaran" value="bank_transfer" @checked(old('metode_pembayaran') === 'bank_transfer') required>
                 <span>Transfer bank manual <small>Konfirmasi dengan unggah bukti pembayaran.</small></span>
             </label>
             @if ($xenditAvailable)
