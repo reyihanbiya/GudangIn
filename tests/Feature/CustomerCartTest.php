@@ -111,7 +111,28 @@ class CustomerCartTest extends TestCase
         $this->get(route('customer.checkout'))
             ->assertOk()
             ->assertSee('Paku')
-            ->assertDontSee('Semen');
+            ->assertDontSee('Semen')
+            ->assertDontSee('name="jenis_pengiriman" value="pengiriman" checked', false)
+            ->assertDontSee('name="metode_pembayaran" value="bank_transfer" checked', false);
+    }
+
+    public function test_checkout_requires_customer_to_choose_delivery_and_payment_methods(): void
+    {
+        session([
+            'customer_cart' => ['BRG0001' => 1],
+            'customer_checkout_selection' => ['BRG0001'],
+        ]);
+
+        $this->from(route('customer.checkout'))
+            ->post(route('customer.checkout.store'), [
+                'nama_pelanggan' => 'Pelanggan',
+                'no_hp' => '081234567890',
+            ])
+            ->assertRedirect(route('customer.checkout'))
+            ->assertSessionHasErrors([
+                'jenis_pengiriman' => 'Wajib diisi!',
+                'metode_pembayaran' => 'Wajib diisi!',
+            ]);
     }
 
     public function test_orders_tab_opens_order_tracking(): void
