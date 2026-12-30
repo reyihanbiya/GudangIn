@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moodboard GudangIn</title>
+  <style>
+    :root {
+      --brown: #764c2d;
+      --brown-dark: #302820;
+      --sand: #efe1d6;
+      --cream: #f6f0eb;
+      --success: #286344;
+      --warning: #9a5a12;
+      --danger: #9c342b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--brown-dark); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+    .board { max-width: 1440px; margin: 0 auto; padding: 28px; }
+    .masthead { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; margin-bottom: 20px; }
+    .masthead h1 { margin: 4px 0; font-size: 34px; letter-spacing: -.04em; }
+    .eyebrow { color: var(--brown); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .identity { display: flex; align-items: center; gap: 12px; }
+    .identity img { width: 54px; height: 54px; object-fit: contain; }
+    .palette-strip { height: 56px; display: grid; grid-template-columns: 3fr 2fr 2fr 1fr 1fr; overflow: hidden; border-radius: 14px; margin-bottom: 24px; }
+    .palette-strip span { display: grid; place-items: end start; padding: 7px 10px; color: white; font-size: 10px; }
+    .palette-strip span:nth-child(1) { background: #764c2d; }
+    .palette-strip span:nth-child(2) { background: #a67551; }
+    .palette-strip span:nth-child(3) { background: #efe1d6; color: #302820; }
+    .palette-strip span:nth-child(4) { background: #286344; }
+    .palette-strip span:nth-child(5) { background: #9c342b; }
+    .section { margin: 26px 0 12px; display: flex; align-items: baseline; justify-content: space-between; }
+    .section h2 { margin: 0; font-size: 20px; }
+    .section p { margin: 0; color: #66574b; font-size: 12px; }
+    .refs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .ref { overflow: hidden; border: 1px solid #dfd2c6; border-radius: 14px; background: white; text-decoration: none; color: inherit; transition: transform .15s, box-shadow .15s; }
+    .ref:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(48,40,32,.12); }
+    .preview { height: 150px; overflow: hidden; position: relative; background: #f8f5f2; }
+    .preview .label { position: absolute; right: 8px; top: 8px; padding: 4px 7px; border-radius: 999px; background: #302820; color: white; font-size: 9px; }
+    .preview-pos { display: grid; grid-template-columns: 42px 1fr; }
+    .preview-pos .side { background: #302820; }
+    .preview-pos .area { padding: 12px; }
+    .product-row { height: 34px; display: grid; grid-template-columns: 28px 1fr 42px; align-items: center; gap: 7px; margin: 7px 0; padding: 5px; border: 1px solid #e8dfd7; border-radius: 7px; }
+    .product-row i { height: 20px; border-radius: 5px; background: #efe1d6; }
+    .product-row b { height: 7px; border-radius: 99px; background: #bba99a; }
+    .product-row em { height: 19px; border-radius: 5px; background: #764c2d; }
+    .preview-table { padding: 12px; }
+    .mini-table { border: 1px solid #e8dfd7; border-radius: 8px; background: white; }
+    .mini-table .thead, .mini-table .tr { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; padding: 8px; }
+    .mini-table .thead { background: #faf7f4; font-size: 9px; font-weight: 800; }
+    .mini-table .tr { border-top: 1px solid #eee6df; }
+    .mini-table .tr i { height: 6px; border-radius: 99px; background: #c7b6a9; }
+    .preview-dashboard { padding: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .metric { height: 58px; padding: 8px; border: 1px solid #e8dfd7; border-radius: 8px; background: white; }
+    .metric i { display: block; width: 40%; height: 7px; margin-bottom: 12px; background: #d3c2b5; }
+    .metric b { display: block; width: 72%; height: 12px; background: #764c2d; }
+    .chart { height: 52px; margin-top: 8px; display: flex; align-items: end; gap: 6px; border-bottom: 1px solid #ded2c8; }
+    .chart i { flex: 1; background: #a67551; }
+    .preview-form { padding: 16px 24px; }
+    .form-card { height: 118px; padding: 12px; border: 1px solid #e8dfd7; border-radius: 10px; background: white; box-shadow: 0 8px 20px rgba(48,40,32,.08); }
+    .form-card i { display: block; height: 16px; margin: 7px 0; border: 1px solid #ded2c8; border-radius: 4px; }
+    .form-card b { display: block; height: 24px; width: 42%; margin-left: auto; margin-top: 9px; border-radius: 5px; background: #764c2d; }
+    .preview-list { display: grid; grid-template-columns: 42px 1fr 44px; padding: 10px; gap: 8px; }
+    .preview-list aside { height: 128px; border-radius: 8px; background: #f4ece5; }
+    .preview-list main { height: 128px; padding: 8px; border-radius: 8px; background: white; border: 1px solid #e8dfd7; }
+    .preview-list main i { display: block; height: 18px; margin: 5px 0; border-radius: 4px; background: #ede3da; }
+    .preview-list .action { height: 128px; border-radius: 8px; background: #764c2d; }
+    .preview-status { padding: 16px; }
+    .status-card { display: grid; grid-template-columns: 1fr 90px; gap: 12px; align-items: center; height: 118px; padding: 14px; border-radius: 10px; background: white; border: 1px solid #e8dfd7; }
+    .status-card i { display: block; width: 70%; height: 8px; margin: 8px 0; background: #c7b6a9; }
+    .status-card b { height: 44px; display: grid; place-items: center; border-radius: 999px; background: #e8f4ec; color: #286344; font-size: 11px; }
+    .preview-erp { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 12px; }
+    .erp-side { border-radius: 8px; background: #76523d; }
+    .erp-main { display: grid; grid-template-rows: 24px 1fr; gap: 8px; }
+    .erp-main i { border-radius: 6px; background: white; border: 1px solid #e8dfd7; }
+    .erp-main b { border-radius: 8px; background: linear-gradient(90deg, #efe1d6 24%, #fff 24% 100%); border: 1px solid #e8dfd7; }
+    .preview-report { padding: 16px; }
+    .report-card { height: 118px; padding: 10px; border-radius: 10px; background: #302820; color: white; }
+    .report-card i { display:inline-block; width: 30%; height: 8px; margin: 4px 2px; background: #bba99a; }
+    .report-card b { display:block; height: 50px; margin-top: 18px; border-bottom: 2px solid #a67551; background: repeating-linear-gradient(90deg, transparent 0 16px, #efe1d6 16px 23px); }
+    .ref-copy { padding: 12px; }
+    .ref-copy strong { display: block; font-size: 14px; }
+    .ref-copy span { display: block; margin-top: 5px; color: #66574b; font-size: 11px; line-height: 1.45; }
+    .ref-copy small { display: inline-block; margin-top: 8px; color: #764c2d; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+    .dont-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .dont { min-height: 180px; overflow: hidden; border: 1px solid #dfd2c6; border-radius: 14px; background: white; }
+    .dont-preview { height: 120px; position: relative; }
+    .dont-preview.neon { background: linear-gradient(135deg, #7028ff, #ff27c8); }
+    .dont-preview.glass { background: radial-gradient(circle at 30% 30%, #94b8ef, #302820); }
+    .dont-preview.glass::after { content:""; position:absolute; inset:20px; border:1px solid rgba(255,255,255,.5); border-radius:18px; background:rgba(255,255,255,.25); backdrop-filter:blur(8px); }
+    .dont-preview.illustration { display:grid; place-items:center; background:#dce9ef; }
+    .dont-preview.illustration::after { content:"🏪"; font-size:76px; }
+    .dont-preview.script { display:grid; place-items:center; background:#faf2eb; }
+    .dont-preview.script::after { content:"Rp1.234.567"; font-family:cursive; font-size:30px; color:#764c2d; }
+    .dont-copy { padding: 10px 12px; }
+    .dont-copy strong { display:block; font-size:12px; }
+    .dont-copy span { display:block; margin-top:5px; color:#66574b; font-size:10px; line-height:1.4; }
+    .axes { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .axis { display:grid; grid-template-columns:120px 1fr 120px; align-items:center; gap:10px; padding:14px; border:1px solid #dfd2c6; border-radius:12px; background:white; }
+    .axis strong { font-size:12px; }
+    .track { height:8px; position:relative; border-radius:99px; background:linear-gradient(90deg,#e0d3c7,#76523d); }
+    .track i { width:12px; height:12px; position:absolute; top:-2px; border:2px solid white; border-radius:50%; background:#764c2d; box-shadow:0 2px 6px rgba(48,40,32,.18); }
+    .axis span { color:#66574b; font-size:10px; line-height:1.35; }
+    .axis span:last-child { text-align:right; }
+    .footer { margin-top:22px; padding:14px 16px; display:flex; justify-content:space-between; border-radius:12px; background:#302820; color:white; font-size:11px; }
+    @media(max-width:1000px){.refs{grid-template-columns:repeat(3,1fr)}.dont-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:700px){.board{padding:14px}.masthead{grid-template-columns:1fr}.refs,.dont-grid,.axes{grid-template-columns:1fr}.axis{grid-template-columns:90px 1fr 90px}.palette-strip{grid-template-columns:2fr 1fr 1fr 1fr 1fr}}
+  </style>
+</head>
+<body>
+<main class="board">
+  <header class="masthead">
+    <div><div class="eyebrow">Moodboard GudangIn</div><h1>Hangat · Padat · Serius · Fungsional</h1></div>
+    <div class="identity"><img src="../../public/images/gudangin-logo.png" alt="Logo GudangIn"><div><strong>GudangIn</strong><br><small>Sistem POS & persediaan</small></div></div>
+  </header>
+  <div class="palette-strip" aria-label="Palet utama">
+    <span>#764C2D Brand</span><span>#A67551 Accent</span><span>#EFE1D6 Sand</span><span>#286344 Sukses</span><span>#9C342B Bahaya</span>
+  </div>
+
+  <div class="section"><h2>Referensi antarmuka</h2><p>12 acuan; 9 perkakas kerja/aplikasi bisnis</p></div>
+  <section class="refs">
+    <a class="ref" href="https://www.shopify.com/pos" target="_blank" rel="noreferrer">
+      <div class="preview preview-pos"><div class="side"></div><div class="area"><div class="product-row"><i></i><b></b><em></em></div><div class="product-row"><i></i><b></b><em></em></div><div class="product-row"><i></i><b></b><em></em></div></div><span class="label">POS</span></div>
+      <div class="ref-copy"><strong>Shopify POS</strong><span>Produk, keranjang, dan transaksi kasir.</span><small>shopify.com/pos</small></div>
+    </a>
+    <a class="ref" href="https://squareup.com/us/en/point-of-sale" target="_blank" rel="noreferrer">
+      <div class="preview preview-pos"><div class="side" style="background:#574c43"></div><div class="area"><div class="product-row"><i></i><b></b><em style="background:#574c43"></em></div><div class="product-row"><i></i><b></b><em style="background:#574c43"></em></div><div class="product-row"><i></i><b></b><em style="background:#574c43"></em></div></div><span class="label">POS</span></div>
+      <div class="ref-copy"><strong>Square Point of Sale</strong><span>Pemilihan barang dan metode pembayaran.</span><small>squareup.com</small></div>
+    </a>
+    <a class="ref" href="https://experience.sap.com/fiori-design/" target="_blank" rel="noreferrer">
+      <div class="preview preview-table"><div class="mini-table"><div class="thead"><i>Data</i><i>Status</i><i>Total</i></div><div class="tr"><i></i><i></i><i></i></div><div class="tr"><i></i><i></i><i></i></div><div class="tr"><i></i><i></i><i></i></div></div></div>
+      <div class="ref-copy"><strong>SAP Fiori</strong><span>Tabel, status, dan pola aplikasi enterprise.</span><small>experience.sap.com</small></div>
+    </a>
+    <a class="ref" href="https://www.oracle.com/application-development/redwood/" target="_blank" rel="noreferrer">
+      <div class="preview preview-form"><div class="form-card"><i></i><i></i><b></b></div></div>
+      <div class="ref-copy"><strong>Oracle Redwood</strong><span>Hierarki, kartu, form, dan feedback.</span><small>oracle.com/redwood</small></div>
+    </a>
+    <a class="ref" href="https://fluent2.microsoft.design/" target="_blank" rel="noreferrer">
+      <div class="preview preview-status"><div class="status-card"><div><i></i><i></i><i></i></div><b>Berhasil</b></div></div>
+      <div class="ref-copy"><strong>Microsoft Fluent 2</strong><span>State, fokus, dan komponen interaktif.</span><small>fluent2.microsoft.design</small></div>
+    </a>
+    <a class="ref" href="https://m3.material.io/" target="_blank" rel="noreferrer">
+      <div class="preview preview-list"><aside></aside><main><i></i><i></i><i></i></main><div class="action"></div></div>
+      <div class="ref-copy"><strong>Material Design 3</strong><span>Target sentuh, elevation, dan state.</span><small>m3.material.io</small></div>
+    </a>
+    <a class="ref" href="https://dashboard.stripe.com/" target="_blank" rel="noreferrer">
+      <div class="preview preview-dashboard"><div class="metrics"><div class="metric"><i></i><b></b></div><div class="metric"><i></i><b></b></div><div class="metric"><i></i><b></b></div></div><div class="chart"><i style="height:25%"></i><i style="height:50%"></i><i style="height:38%"></i><i style="height:72%"></i><i style="height:58%"></i></div></div>
+      <div class="ref-copy"><strong>Stripe Dashboard</strong><span>Tabel laporan, metrik, dan filter periode.</span><small>dashboard.stripe.com</small></div>
+    </a>
+    <a class="ref" href="https://quickbooks.intuit.com/" target="_blank" rel="noreferrer">
+      <div class="preview preview-report"><div class="report-card"><i></i><i></i><i></i><b></b></div></div>
+      <div class="ref-copy"><strong>QuickBooks</strong><span>Laporan keuangan dan periode transaksi.</span><small>quickbooks.intuit.com</small></div>
+    </a>
+    <a class="ref" href="https://www.xero.com/" target="_blank" rel="noreferrer">
+      <div class="preview preview-dashboard" style="background:#f4f7f5"><div class="metrics"><div class="metric"><i style="background:#b1bfb7"></i><b style="background:#4e6f60"></b></div><div class="metric"><i style="background:#b1bfb7"></i><b style="background:#4e6f60"></b></div><div class="metric"><i style="background:#b1bfb7"></i><b style="background:#4e6f60"></b></div></div></div>
+      <div class="ref-copy"><strong>Xero</strong><span>Ringkasan angka dan navigasi operasional.</span><small>xero.com</small></div>
+    </a>
+    <a class="ref" href="https://www.odoo.com/" target="_blank" rel="noreferrer">
+      <div class="preview preview-erp"><div class="erp-side"></div><div class="erp-main"><i></i><b></b></div></div>
+      <div class="ref-copy"><strong>Odoo</strong><span>Persediaan, pembelian, penjualan, dan ERP.</span><small>odoo.com</small></div>
+    </a>
+    <a class="ref" href="https://seller.shopee.co.id/" target="_blank" rel="noreferrer">
+      <div class="preview preview-status"><div class="status-card"><div><i></i><i></i><i></i></div><b style="background:#fff1d9;color:#9a5a12">Diproses</b></div></div>
+      <div class="ref-copy"><strong>Shopee Seller Center</strong><span>Daftar pesanan, pembayaran, dan pengiriman.</span><small>seller.shopee.co.id</small></div>
+    </a>
+    <a class="ref" href="https://gnucash.org/" target="_blank" rel="noreferrer">
+      <div class="preview preview-table"><div class="mini-table" style="font-family:monospace"><div class="thead"><i>Tanggal</i><i>Akun</i><i>Nominal</i></div><div class="tr"><i></i><i></i><i></i></div><div class="tr"><i></i><i></i><i></i></div><div class="tr"><i></i><i></i><i></i></div></div></div>
+      <div class="ref-copy"><strong>GnuCash</strong><span>Keterbacaan angka, akun, dan jurnal.</span><small>gnucash.org</small></div>
+    </a>
+  </section>
+
+  <div class="section"><h2>Yang tidak dikehendaki</h2><p>Contoh buruk beserta alasan visual</p></div>
+  <section class="dont-grid">
+    <article class="dont"><div class="dont-preview neon"></div><div class="dont-copy"><strong>Gradien ungu/neon</strong><span>Menyalahi Warm Sand dan mengurangi ketenangan kasir.</span></div></article>
+    <article class="dont"><div class="dont-preview glass"></div><div class="dont-copy"><strong>Glassmorphism berlebihan</strong><span>Hierarki kabur dan bayangan mengganggu layar toko.</span></div></article>
+    <article class="dont"><div class="dont-preview illustration"></div><div class="dont-copy"><strong>Ilustrasi besar</strong><span>Mengurangi kepadatan informasi dan memakan ruang kerja.</span></div></article>
+    <article class="dont"><div class="dont-preview script"></div><div class="dont-copy"><strong>Tipografi dekoratif</strong><span>Berisiko salah baca pada kode, jumlah, dan nominal.</span></div></article>
+  </section>
+
+  <div class="section"><h2>Empat sumbu arah</h2><p>Posisi ditandai pada sumbu; alasan tercantum pada ringkasan</p></div>
+  <section class="axes">
+    <div class="axis"><strong>Hangat</strong><div class="track"><i style="left:38%"></i></div><span>2/3 hangat; Teknokratik ditahan agar identitas tetap hangat</span></div>
+    <div class="axis"><strong>Padat</strong><div class="track"><i style="left:38%"></i></div><span>2/3 padat; Lapang hanya pada judul dan panel aksi</span></div>
+    <div class="axis"><strong>Serius</strong><div class="track"><i style="left:62%"></i></div><span>3/4 serius; Ramah melalui bahasa yang langsung dan jelas</span></div>
+    <div class="axis"><strong>Fungsional</strong><div class="track"><i style="left:80%"></i></div><span>4/5 fungsional; Dekoratif dibatasi logo dan ilustrasi kecil</span></div>
+  </section>
+
+  <footer class="footer"><span>Berita acara: <strong>Belum ditandatangani—menunggu notulen klien</strong></span><span>Paket: 12 referensi · 4 larangan · 4 sumbu</span></footer>
+</main>
+</body>
+</html>

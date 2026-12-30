@@ -480,6 +480,61 @@ data detail pembelian hasil ekstraksi yang telah divalidasi.
 
 ------------------------------------------------------------------------
 
+## 9. Kode Keterlacakan Aktor, Kebutuhan, dan Pengendalian
+
+Kode berikut ditambahkan agar skenario use case dapat ditelusuri ke kebutuhan PRD. Kode `AB` menunjukkan aktor, `KF` kebutuhan fungsional, dan `AK` pengendalian akuntansi/konsistensi.
+
+### 9.1 Aktor
+
+| Kode | Aktor | Dasar |
+|---|---|---|
+| AB-01 | Pegawai | Bagian 2, User Roles |
+| AB-02 | Owner | Bagian 2, User Roles |
+| AB-03 | Customer | Customer eksternal yang menggunakan katalog/checkout pada implementasi. Ini merupakan perluasan dari batasan Bagian 6.2 yang masih menyatakan akses langsung pelanggan di luar cakupan dan perlu diselaraskan pada revisi PRD. |
+
+### 9.2 Kebutuhan fungsional
+
+| Kode | Kebutuhan | Dasar |
+|---|---|---|
+| KF-01 | Login, autentikasi, dan pembatasan akses pengguna | Bagian 3.1, 4.1, 6.1, dan 8.1 |
+| KF-02 | Pengelolaan data pelanggan dan supplier | Bagian 3.2 dan 3.5 |
+| KF-03 | Pengelolaan persediaan dan kartu stok | Bagian 3.3 dan 7.3 |
+| KF-04 | Pencatatan transaksi penjualan | Bagian 3.4 dan 4.4 |
+| KF-05 | Pencatatan pembelian dan konfirmasi penerimaan | Bagian 3.5, 4.5, dan Catatan untuk Finalisasi |
+| KF-06 | Pemrosesan dan validasi OCR nota pembelian | Bagian 3.6, 4.6, dan 6.1 |
+| KF-07 | Pengelolaan COA dan jurnal transaksi | Bagian 7.1 dan 7.2 |
+| KF-08 | Penyajian laporan penjualan dan pembelian | Bagian 3.7 dan 4.7 |
+| KF-09 | Pembayaran, pengiriman, dan pelacakan pesanan Customer | Perluasan implementasi dari alur penjualan di Bagian 3.4 dan 4.4; batas akses Customer pada Bagian 6.2 perlu direvisi. |
+| KF-10 | Kalkulasi kebutuhan material dan pembuatan penawaran | Fitur implementasi; belum dirinci dalam PRD dan perlu dimasukkan saat revisi cakupan. |
+| KF-11 | Pengelolaan akun dan jabatan Pegawai oleh Owner | Diturunkan dari Bagian 2, 3.1, dan 8.1; hak administrasi akun perlu diperjelas pada revisi PRD. |
+
+### 9.3 Pengendalian akuntansi dan konsistensi
+
+| Kode | Pengendalian | Dasar |
+|---|---|---|
+| AK-01 | Autentikasi dan otorisasi akses sesuai peran | Bagian 8.1 |
+| AK-02 | Validasi kelengkapan dan kewajaran data sebelum transaksi disimpan | Bagian 5.5, 8.3, dan 8.5 |
+| AK-03 | Konsistensi mutasi stok dengan transaksi penjualan/pembelian | Bagian 3.3–3.5 dan 8.5 |
+| AK-04 | Jurnal transaksi seimbang dan tertaut ke sumber transaksi | Bagian 7.1 dan 7.2 |
+| AK-05 | Penyimpanan atomik, pembatalan seluruh operasi saat penyimpanan gagal, dan pencegahan duplikasi | Bagian 8.2 dan 8.5 |
+| AK-06 | Pemisahan tugas, persetujuan independen, audit trail, dan rekonsiliasi berkala | Analisis pengendalian internal yang perlu ditetapkan dalam revisi PRD dan prosedur operasional. |
+
+Catatan: AK-06 merupakan kontrol yang direkomendasikan karena peran Pegawai saat ini memiliki akses operasional yang luas; kode ini tidak menyatakan seluruh kontrol tersebut sudah diterapkan oleh aplikasi.
+
+### 9.4 Prioritas use case
+
+Untuk menyelaraskan PRD dengan dokumen analisis use case, prioritas ditulis dengan istilah berikut:
+
+- **Wajib:** fungsi inti yang harus tersedia agar proses utama GudangIn dapat berjalan.
+- **Pendukung:** fungsi pelengkap yang meningkatkan efisiensi atau informasi, tetapi dapat dijadwalkan setelah fungsi inti.
+
+| Prioritas | Use case |
+|---|---|
+| Wajib | UC-01 Login pengguna; UC-02 Kelola persediaan; UC-03 Catat penjualan; UC-04 Kelola pembayaran penjualan; UC-06 Catat pembelian; UC-07 Terima barang pembelian; UC-08 Kelola jurnal umum; UC-09 Lihat laporan penjualan; UC-10 Lihat laporan pembelian; UC-11 Verifikasi pembayaran customer |
+| Pendukung | UC-05 Kelola pengiriman pesanan |
+
+------------------------------------------------------------------------
+
 ## Catatan untuk Finalisasi
 
 Sebelum dokumen ini ditetapkan sebagai PRD final, lakukan pemeriksaan
@@ -495,3 +550,17 @@ dibuat.
 
 **Status dokumen:** Draft PRD yang perlu ditinjau dan diselaraskan
 dengan implementasi akhir GudangIn.
+
+## Deklarasi AI
+
+**Artificial Intelligence Tool:** Claude AI (free), Microsoft Copilot SDK
+
+**Conceptualization:** Microsoft Copilot SDK digunakan untuk membantu menyusun dan menyelaraskan analisis aktor, use case, skenario use case, serta matriks hak akses GudangIn dengan PRD dan implementasi.
+
+**Software:** Microsoft Copilot SDK digunakan untuk membantu meninjau dan mengubah kode aplikasi GudangIn, termasuk alur Laravel, controller, service, dokumentasi, use case, dan pengujian fitur yang berkaitan dengan kebutuhan proyek.
+
+**Visualization:** Claude AI digunakan untuk membantu mengubah rancangan dan susunan use case diagram, termasuk tata letaknya agar tidak memanjang lurus ke bawah.
+
+**Writing—Review & Editing:** Claude AI digunakan untuk membantu mengonversi dokumen analisis use case ke format Word dan meninjau konsistensi penamaan use case, skenario, serta matriks hak akses. Microsoft Copilot SDK digunakan untuk menyusun dan merapikan dokumen teknis serta deklarasi AI.
+
+Seluruh keluaran AI ditinjau, diverifikasi, dan diputuskan oleh penyusun terhadap PRD, kode aplikasi, implementasi, serta hasil pengujian. Microsoft Copilot SDK tidak menggantikan tanggung jawab manusia dalam memeriksa perubahan dan menentukan penerimaan akhir.

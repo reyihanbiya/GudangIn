@@ -1,0 +1,81 @@
+:root {
+  /* Warna berbasis peran */
+  --color-brand-50: #faf7f4;
+  --color-brand-100: #f3ebe4;
+  --color-brand-200: #e7d5c6;
+  --color-brand-300: #d2b39b;
+  --color-brand-400: #b58b6b;
+  --color-brand-500: #764c2d;
+  --color-brand-600: #684227;
+  --color-brand-700: #593720;
+  --color-brand-800: #492c1a;
+  --color-brand-900: #382214;
+
+  --color-neutral-50: #fffefa;
+  --color-neutral-100: #f6f0eb;
+  --color-neutral-200: #efe1d6;
+  --color-neutral-300: #ded2c8;
+  --color-neutral-400: #baa99c;
+  --color-neutral-500: #82766b;
+  --color-neutral-600: #66574b;
+  --color-neutral-700: #514337;
+  --color-neutral-800: #302820;
+  --color-neutral-900: #211a15;
+
+  --color-semantic-success: #286344;
+  --color-semantic-success-bg: #e8f4ec;
+  --color-semantic-warning: #9a5a12;
+  --color-semantic-warning-bg: #fff2d9;
+  --color-semantic-danger: #9c342b;
+  --color-semantic-danger-bg: #fff0ed;
+  --color-semantic-info: #315f85;
+  --color-semantic-info-bg: #eaf3fa;
+
+  /* Tipografi */
+  --font-family-base: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-size-caption: 0.6875rem;
+  --font-size-body-sm: 0.8125rem;
+  --font-size-body: 0.875rem;
+  --font-size-heading-sm: 1rem;
+  --font-size-heading-md: 1.25rem;
+  --font-size-heading-lg: 1.5rem;
+  --font-size-display: 2.375rem;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+
+  /* Jarak */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Sudut */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* Garis */
+  --border-width-1: 1px;
+  --border-width-2: 2px;
+  --border-color-subtle: #eee4dc;
+  --border-color-control: #ded2c8;
+  --border-color-focus: #a67551;
+  --focus-ring: 0 0 0 3px #a6755126;
+
+  /* Bayangan */
+  --shadow-card: 0 14px 40px #50351b0d;
+  --shadow-float: 0 10px 24px #3028201a;
+  --shadow-modal: 0 24px 64px #30282029;
+}
