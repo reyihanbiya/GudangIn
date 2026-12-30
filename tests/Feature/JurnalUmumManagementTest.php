@@ -11,6 +11,7 @@ use App\Models\Penjualan;
 use App\Models\Pembelian;
 use App\Services\JournalAutoPostingService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -357,6 +358,59 @@ class JurnalUmumManagementTest extends TestCase
             'debit' => '0.00',
             'kredit' => '120.00',
         ]);
+    }
+
+    public function test_journal_posting_rolls_back_when_detail_persistence_fails(): void
+    {
+        $purchase = Pembelian::query()->create([
+            'id_pembelian' => 'PB26120001',
+            'id_supplier' => 'SP0001',
+            'id_pegawai' => 'PGW0001',
+            'tanggal' => '2026-12-12',
+            'status_pengiriman' => 'Diproses',
+        ]);
+        $detailId = DB::table('detail_pembelian')->insertGetId([
+            'id_pembelian' => $purchase->id_pembelian,
+            'id_persediaan' => 'BR0001',
+            'satuan' => 'pcs',
+            'harga_beli' => 40,
+            'jumlah_barang' => 5,
+            'subtotal' => 200,
+        ]);
+        $receipt = PenerimaanPembelian::query()->create([
+            'id_pembelian' => $purchase->id_pembelian,
+            'id_pegawai' => 'PGW0001',
+            'catatan' => null,
+        ]);
+        DB::table('detail_penerimaan_pembelian')->insert([
+            'id_penerimaan' => $receipt->id_penerimaan,
+            'id_detail_pembelian' => $detailId,
+            'jumlah_datang' => 3,
+        ]);
+
+        $failureInjected = false;
+        DB::listen(function (QueryExecuted $query) use (&$failureInjected): void {
+            $sql = strtolower(ltrim($query->sql));
+            if (
+                ! $failureInjected
+                && str_starts_with($sql, 'insert')
+                && str_contains($sql, 'detail_jurnal')
+            ) {
+                $failureInjected = true;
+                throw new \RuntimeException('Simulated detail journal write failure.');
+            }
+        });
+
+        try {
+            app(JournalAutoPostingService::class)->postReceivedPurchase($receipt);
+            $this->fail('The simulated journal detail write failure was not raised.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated detail journal write failure.', $exception->getMessage());
+        }
+
+        $this->assertTrue($failureInjected);
+        $this->assertDatabaseCount('jurnal_umum', 0);
+        $this->assertDatabaseCount('detail_jurnal', 0);
     }
 
     public function test_completed_paid_cash_sale_is_posted_once_using_coa_roles(): void

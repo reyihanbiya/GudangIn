@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup GudangIn — Lima Layar</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:var(--color-neutral-100);color:var(--color-neutral-800);font-family:var(--font-family-base)}
+    .mock{max-width:1180px;margin:24px auto;padding:24px}.screen{position:relative;margin:0 0 32px;border:1px solid var(--border-color-subtle);border-radius:var(--radius-lg);background:white;overflow:hidden}
+    .screen-title{padding:12px 16px;border-bottom:1px solid var(--border-color-subtle);background:var(--color-brand-50);font-weight:var(--font-weight-bold)}
+    .layout{display:grid;grid-template-columns:190px 1fr;min-height:520px}.sidebar{padding:18px;background:var(--color-neutral-900);color:white}.brand{font-weight:800;font-size:18px}.nav{margin-top:24px}.nav a{display:block;padding:10px;border-radius:8px;color:#f6f0eb;text-decoration:none;font-size:13px}.nav a.active{background:var(--color-brand-500)}
+    .content{padding:24px}.heading{display:flex;justify-content:space-between;align-items:center}.heading h1{margin:0;font-size:24px}.toolbar{display:flex;gap:8px;margin:16px 0}.field{height:40px;padding:0 12px;border:1px solid var(--border-color-control);border-radius:var(--radius-md);background:white;color:var(--color-neutral-800)}
+    .button{height:40px;padding:0 16px;border:0;border-radius:var(--radius-md);font-weight:700}.primary{background:var(--color-brand-500);color:white}.secondary{border:1px solid var(--border-color-subtle);background:white;color:var(--color-brand-500)}
+    .grid-transaksi{display:grid;grid-template-columns:1.4fr .7fr;gap:16px}.panel{border:1px solid var(--border-color-subtle);border-radius:var(--radius-lg);background:white}.panel h2{margin:0;padding:14px 16px;border-bottom:1px solid var(--border-color-subtle);font-size:16px}
+    table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid var(--border-color-subtle);text-align:left;font-size:12px}th{color:var(--color-neutral-600);background:var(--color-brand-50);text-transform:uppercase;font-size:10px}.right{text-align:right}
+    .line-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr}.line-grid div{padding:10px 12px;border-bottom:1px solid var(--border-color-subtle)}.total{padding:16px;font-size:18px;font-weight:800;text-align:right}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{padding:16px;border:1px solid var(--border-color-subtle);border-radius:12px}.metric strong{display:block;margin-top:8px;font-size:24px}
+    .empty{min-height:380px;display:grid;place-items:center;text-align:center}.empty-box{max-width:340px}.empty-icon{width:64px;height:64px;margin:auto;border-radius:50%;display:grid;place-items:center;background:var(--color-neutral-100);font-size:28px}
+    .error-box{max-width:520px;margin:60px auto;padding:20px;border:1px solid #e8aaa2;border-radius:12px;background:var(--color-semantic-danger-bg);color:var(--color-semantic-danger)}.error-box h2{margin:0 0 8px}
+    .ratio60{width:60%;height:24px;background:var(--color-neutral-100);display:inline-grid;place-items:center}.ratio30{width:30%;height:24px;background:var(--color-brand-500);color:white;display:inline-grid;place-items:center}.ratio10{width:10%;height:24px;background:var(--color-semantic-warning);color:white;display:inline-grid;place-items:center}.ratio{display:flex;margin:12px 24px 0;font-size:10px}.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:var(--color-semantic-success-bg);color:var(--color-semantic-success);font-size:10px}
+  </style>
+</head>
+<body>
+<main class="mock">
+  <section class="screen">
+    <div class="screen-title">1. Pencatatan Penjualan — tabel baris</div>
+    <div class="layout">
+      <aside class="sidebar"><div class="brand">GudangIn</div><nav class="nav"><a>Beranda</a><a class="active">Kasir</a><a>Persediaan</a><a>Laporan</a></nav></aside>
+      <div class="content">
+        <div class="heading"><h1>Penjualan baru</h1><button class="button secondary">Batalkan</button></div>
+        <div class="toolbar"><input class="field" value="Pelanggan: Toko Maju" aria-label="Pelanggan"><input class="field" value="Pembayaran: Cash" aria-label="Pembayaran"></div>
+        <div class="grid-transaksi">
+          <section class="panel"><h2>Baris transaksi</h2><div class="line-grid"><div><b>Semen 40 kg</b></div><div>2 sak</div><div class="right">Rp68.000</div><div class="right">Rp136.000</div></div><div class="line-grid"><div><b>Bata merah</b></div><div>500 pcs</div><div class="right">Rp1.200</div><div class="right">Rp600.000</div></div><div class="total">Total Rp736.000</div></section>
+          <section class="panel"><h2>Pelanggan & pengiriman</h2><div style="padding:16px"><p>Nama: Toko Maju</p><p>No. HP: 0812•••••••90</p><p>Status: Dikirim</p><button class="button primary" style="width:100%">Selesaikan</button></div></section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen">
+    <div class="screen-title">2. Daftar Persediaan — penyaringan dan paginasi</div>
+    <div class="layout"><aside class="sidebar"><div class="brand">GudangIn</div><nav class="nav"><a>Beranda</a><a class="active">Persediaan</a><a>Penjualan</a><a>Pembelian</a></nav></aside><div class="content">
+      <div class="heading"><h1>Persediaan</h1><button class="button primary">+ Tambah barang</button></div>
+      <div class="toolbar"><input class="field" placeholder="Cari nama atau kode" style="width:280px"><button class="button secondary">Semua kategori</button><button class="button secondary">Stok menipis</button></div>
+      <section class="panel"><table><thead><tr><th>Kode</th><th>Nama barang</th><th>Stok</th><th>Status</th></tr></thead><tbody><tr><td>BR-001</td><td>Semen 40 kg</td><td>18 sak</td><td><span class="badge">Aman</span></td></tr><tr><td>BR-002</td><td>Pasir 1 kubik</td><td>2 kubik</td><td><span class="badge" style="background:var(--color-semantic-warning-bg);color:var(--color-semantic-warning)">Menipis</span></td></tr></tbody></table></section>
+      <div class="toolbar" style="justify-content:flex-end"><button class="button secondary">‹</button><button class="button primary">1</button><button class="button secondary">2</button><button class="button secondary">›</button></div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <div class="screen-title">3. Laporan Penjualan — angka ringkas dan tabel</div>
+    <div class="layout"><aside class="sidebar"><div class="brand">GudangIn</div><nav class="nav"><a>Beranda</a><a>Persediaan</a><a class="active">Laporan</a></nav></aside><div class="content">
+      <div class="heading"><h1>Laporan penjualan</h1><button class="button secondary">Ekspor</button></div>
+      <div class="toolbar"><input class="field" value="01/12/2026"><input class="field" value="21/12/2026"><button class="button primary">Terapkan</button></div>
+      <div class="metric-grid"><div class="metric">Total penjualan<strong>Rp18.450.000</strong></div><div class="metric">Transaksi<strong>42</strong></div><div class="metric">Rata-rata<strong>Rp439.286</strong></div></div>
+      <section class="panel" style="margin-top:16px"><table><thead><tr><th>Tanggal</th><th>ID</th><th>Pelanggan</th><th class="right">Total</th></tr></thead><tbody><tr><td>21/12/2026</td><td>PJ-0042</td><td>Toko Maju</td><td class="right">Rp736.000</td></tr><tr><td>20/12/2026</td><td>PJ-0041</td><td>CV Sentosa</td><td class="right">Rp2.125.000</td></tr></tbody></table></section>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <div class="screen-title">4. Keadaan kosong</div>
+    <div class="layout"><aside class="sidebar"><div class="brand">GudangIn</div><nav class="nav"><a>Beranda</a><a class="active">Pembelian</a></nav></aside><div class="content"><div class="empty"><div class="empty-box"><div class="empty-icon">□</div><h1>Belum ada pembelian</h1><p>Catat pembelian pertama untuk melacak supplier, barang, dan penerimaan.</p><button class="button primary">Catat pembelian</button></div></div></div></div>
+  </section>
+
+  <section class="screen">
+    <div class="screen-title">5. Keadaan salah — penyebab dan cara memperbaiki</div>
+    <div class="layout"><aside class="sidebar"><div class="brand">GudangIn</div><nav class="nav"><a>Beranda</a><a class="active">Kasir</a></nav></aside><div class="content"><div class="error-box"><h2>Transaksi tidak dapat disimpan</h2><p><b>Penyebab:</b> stok Semen 40 kg tersisa 1 sak, tetapi Anda memasukkan 3 sak.</p><p><b>Perbaiki:</b> kurangi jumlah menjadi 1 sak atau catat pembelian terlebih dahulu, lalu coba simpan kembali.</p><button class="button secondary">Kembali ke keranjang</button></div></div></div>
+  </section>
+
+  <section class="screen">
+    <div class="screen-title">Penerapan kaidah 60–30–10 pada layar Kasir</div>
+    <div class="ratio"><div class="ratio60">60% — latar krem/netral</div><div class="ratio30">30% — panel putih & cokelat</div><div class="ratio10">10% — aksen kuning/hijau</div></div>
+  </section>
+</main>
+</body>
+</html>
