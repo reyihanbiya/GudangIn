@@ -34,11 +34,11 @@ class ReceiptOcrService
         $mimeType = mime_content_type($imagePath);
         $mimeType = is_string($mimeType) ? $mimeType : 'image/jpeg';
         $timeout = (int) config('services.gemini.timeout', 60);
-        $configuredModel = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        $configuredModel = trim((string) config('services.gemini.model', 'gemini-2.5-flash-lite'));
         $models = array_values(array_unique(array_filter([
             $configuredModel,
-            'gemini-3.5-flash-lite',
-            'gemini-3.8-flash',
+            'gemini-2.5-flash-lite',
+            'gemini-2.5-flash',
             'gemini-flash-lite-latest',
         ])));
 
@@ -54,6 +54,8 @@ Kembalikan JSON valid dengan struktur:
 }
 Gunakan angka numerik tanpa Rp, titik, atau koma ribuan. Jangan menebak, tetapi ekstrak dari nota.
 Jika teks tidak terbaca, kembalikan items kosong dan field kosong.
+Untuk setiap barang, bedakan jumlah yang dibeli, satuan, harga satuan, dan subtotal.
+Gunakan harga satuan sebagai unit_price, bukan subtotal atau total nota.
 PROMPT;
 
         $payload = [
