@@ -13,7 +13,13 @@ class ReceiptOcrParser
             : iterator_to_array($products, false);
 
         $supplierId = null;
-        $supplierName = $this->normalize($text);
+        $supplierName = '';
+        if (preg_match('/^Supplier:\s*(.+)$/mi', $text, $supplierMatches)) {
+            $supplierName = trim($supplierMatches[1]);
+        }
+        $supplierName = $supplierName !== ''
+            ? $this->normalize($supplierName)
+            : $this->normalize($text);
         $supplierMatches = [];
 
         foreach ($suppliers as $supplier) {
@@ -63,6 +69,9 @@ class ReceiptOcrParser
         foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $line) {
             $line = trim($line);
             if ($line === '') {
+                continue;
+            }
+            if (preg_match('/^(Supplier|Tanggal):/i', $line)) {
                 continue;
             }
 

@@ -99,4 +99,31 @@ class ReceiptOcrParserTest extends TestCase
         $this->assertSame(60000.0, $result['items'][0]['harga_beli']);
         $this->assertSame('sak', $result['items'][0]['satuan']);
     }
+
+    public function test_parser_uses_structured_supplier_date_and_item_fields(): void
+    {
+        $supplier = (object) [
+            'id_supplier' => 'SUP0001',
+            'nama_supplier' => 'CV Sumber Bangunan',
+        ];
+        $products = [
+            (object) ['id_persediaan' => 'BRG001', 'nama_barang' => 'Semen Tiga Roda', 'satuan' => 'sak'],
+            (object) ['id_persediaan' => 'BRG002', 'nama_barang' => 'Pasir Pasang', 'satuan' => 'm3'],
+        ];
+
+        $text = implode("\n", [
+            'Supplier: CV Sumber Bangunan',
+            'Tanggal: 25/12/2026',
+            'Semen Tiga Roda 40 sak Rp 60.000',
+            'Pasir Pasang 2 m3 Rp 280.000',
+        ]);
+
+        $result = (new ReceiptOcrParser())->parse($text, [$supplier], $products);
+
+        $this->assertSame('SUP0001', $result['id_supplier']);
+        $this->assertSame('2026-12-25', $result['tanggal']);
+        $this->assertSame(['BRG001', 'BRG002'], array_column($result['items'], 'id_persediaan'));
+        $this->assertSame([40.0, 2.0], array_column($result['items'], 'jumlah_barang'));
+        $this->assertSame([60000.0, 280000.0], array_column($result['items'], 'harga_beli'));
+    }
 }

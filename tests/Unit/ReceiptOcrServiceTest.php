@@ -70,7 +70,7 @@ class ReceiptOcrServiceTest extends TestCase
 
         config([
             'services.gemini.api_key' => 'test-key',
-            'services.gemini.model' => 'gemini-3.5-flash-lite',
+            'services.gemini.model' => 'gemini-2.5-flash-lite',
         ]);
 
         Http::fake([
